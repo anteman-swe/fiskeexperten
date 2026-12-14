@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 
 const GADDA = {
     id: 7, art: "Gädda", viktKg: 6.1, langdCm: 95, datumText: "10 nov 2026",
-    plats: "Mälaren, Kungsör", lat: 59.42, lng: 16.1, bildUrl: "/delade-fangster/7/bild"
+    plats: "Mälaren, Kungsör", lat: 59.42, lng: 16.1, bildUrl: "/andras-fangster/7/bild"
 };
 const ABBORRE = {
     id: 8, art: "Abborre", viktKg: null, langdCm: 41, datumText: "5 nov 2026",
@@ -42,7 +42,7 @@ function setup({ zoom = 10, svar = { ok: true, data: [] } } = {}) {
         getBounds: () => ({ getSouth: () => 59.1, getWest: () => 15.9, getNorth: () => 59.9, getEast: () => 17.2 }),
         on(typ, fn) { this.listeners[typ] = fn; }
     };
-    const info = { dataset: { url: "/api/delade-fangster" } };
+    const info = { dataset: { url: "/api/andras-fangster" } };
     const infoText = { textContent: "" };
     const document = { getElementById: (id) => ({ "andra-info": info, "andra-info-text": infoText })[id] };
     const anrop = [];
@@ -65,7 +65,7 @@ test("hämtar andras fångster inom det område som syns", async () => {
     await vanta();
     assert.equal(ui.anrop.length, 1);
     const url = new URL(ui.anrop[0], "http://x");
-    assert.equal(url.pathname, "/api/delade-fangster");
+    assert.equal(url.pathname, "/api/andras-fangster");
     assert.equal(url.searchParams.get("syd"), "59.10000");
     assert.equal(url.searchParams.get("ost"), "17.20000");
     assert.equal(ui.lager.lagt.size, 2);
@@ -79,7 +79,7 @@ test("popupen visar datum, bild, vikt, längd och plats", async () => {
     const html = ui.markorer[0].popup;
     assert.match(html, /Gädda/);
     assert.match(html, /10 nov 2026/);
-    assert.match(html, /src="\/delade-fangster\/7\/bild"/);
+    assert.match(html, /src="\/andras-fangster\/7\/bild"/);
     assert.match(html, /6,1 kg/);
     assert.match(html, /95 cm/);
     assert.match(html, /Mälaren, Kungsör/);

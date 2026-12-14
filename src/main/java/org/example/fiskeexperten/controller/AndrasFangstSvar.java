@@ -5,12 +5,12 @@ import org.example.fiskeexperten.model.Fangst;
 import java.time.LocalDate;
 
 /**
- * En annan användares delade fångst, som JSON till kartan.
+ * En annan användares fångst, som JSON till kartan.
  * Innehåller medvetet inget om ägaren (varken id, namn eller e-post), så fångsten är anonym.
  *
  * @param bildUrl adress till bilden, eller null om fångsten saknar bild
  */
-public record DeladFangstSvar(
+public record AndrasFangstSvar(
         Long id,
         String art,
         Double viktKg,
@@ -23,8 +23,8 @@ public record DeladFangstSvar(
         double lng,
         String bildUrl) {
 
-    static DeladFangstSvar fran(Fangst f) {
-        return new DeladFangstSvar(
+    static AndrasFangstSvar fran(Fangst f) {
+        return new AndrasFangstSvar(
                 f.getId(),
                 f.getArt(),
                 f.getViktKg(),
@@ -35,6 +35,6 @@ public record DeladFangstSvar(
                 f.getPlats(),
                 f.getLat(),
                 f.getLng(),
-                f.isHarBild() ? "/delade-fangster/" + f.getId() + "/bild" : null);
+                f.isHarBild() ? "/andras-fangster/" + f.getId() + "/bild" : null);
     }
 }

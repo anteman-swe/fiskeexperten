@@ -26,14 +26,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Andras fångster på kartan: bara delade fångster syns, aldrig vem som fångade dem,
+ * Andras fångster på kartan: alla andras fångster syns, men aldrig vem som fångade dem,
  * och bara inom det område som kartan frågar efter.
  * Varje test lägger sina fångster på en egen plats i Norrland, så att testerna inte ser varandras.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostGisTestConfig.class)
-class DeladeFangsterTest {
+class AndrasFangsterTest {
 
     private static final AtomicInteger RAKNARE = new AtomicInteger();
 
@@ -47,14 +47,14 @@ class DeladeFangsterTest {
     private AnvandarService anvandarService;
 
     private String nyEpost(String namn) {
-        return namn + "-" + RAKNARE.incrementAndGet() + "@delat.se";
+        return namn + "-" + RAKNARE.incrementAndGet() + "@andra.se";
     }
 
     private Long nyAnvandare(String epost) {
         return anvandarService.skapa(epost, "{noop}hemligt").getId();
     }
 
-    private FangstForm form(String art, double lat, double lng, boolean delad) {
+    private FangstForm form(String art, double lat, double lng) {
         FangstForm form = FangstForm.ny();
         form.setArt(art);
         form.setPlats("Storsjön");
@@ -63,60 +63,44 @@ class DeladeFangsterTest {
         form.setDatum(LocalDate.of(2026, 11, 10));
         form.setLat(lat);
         form.setLng(lng);
-        form.setDelad(delad);
         return form;
     }
 
-    /** Hämtar id:n för delade fångster i rutan runt (lat, lng) som användaren ser. */
-    private List<Long> deladeRunt(Long jag, double lat, double lng) {
-        return fangstService.deladeInom(jag, lat - 0.5, lng - 0.5, lat + 0.5, lng + 0.5)
+    /** id:n för andras fångster i rutan runt (lat, lng) som användaren ser. */
+    private List<Long> andrasRunt(Long jag, double lat, double lng) {
+        return fangstService.andrasInom(jag, lat - 0.5, lng - 0.5, lat + 0.5, lng + 0.5)
                 .stream().map(Fangst::getId).toList();
     }
 
     @Test
-    void nyFangstDelasSomStandardOchKanKryssasUr() {
-        assertThat(FangstForm.ny().isDelad()).isTrue();
-
-        Long agare = nyAnvandare(nyEpost("standard"));
-        Fangst delad = fangstService.spara(agare, form("Gädda", 63.1, 14.6, true), null);
-        Fangst privat = fangstService.spara(agare, form("Gös", 63.1, 14.6, false), null);
-
-        assertThat(fangstService.hitta(agare, delad.getId()).orElseThrow().isDelad()).isTrue();
-        assertThat(fangstService.hitta(agare, privat.getId()).orElseThrow().isDelad()).isFalse();
-        assertThat(FangstForm.fran(privat).isDelad()).isFalse();
-    }
-
-    @Test
-    void baraAndrasDeladeFangsterInomOmradetSyns() {
+    void andrasFangsterInomOmradetSynsMenInteEgna() {
         Long anna = nyAnvandare(nyEpost("anna"));
         Long bertil = nyAnvandare(nyEpost("bertil"));
         double lat = 64.2, lng = 19.8;
 
-        Fangst bertilsDelade = fangstService.spara(bertil, form("Gädda", lat, lng, true), null);
-        Fangst bertilsPrivata = fangstService.spara(bertil, form("Lax", lat, lng, false), null);
-        Fangst langtBort = fangstService.spara(bertil, form("Öring", lat + 3, lng, true), null);
-        Fangst annasEgna = fangstService.spara(anna, form("Abborre", lat, lng, true), null);
+        Fangst bertils = fangstService.spara(bertil, form("Gädda", lat, lng), null);
+        Fangst langtBort = fangstService.spara(bertil, form("Öring", lat + 3, lng), null);
+        Fangst annas = fangstService.spara(anna, form("Abborre", lat, lng), null);
 
-        List<Long> annaSer = deladeRunt(anna, lat, lng);
-        assertThat(annaSer).contains(bertilsDelade.getId())
-                .doesNotContain(bertilsPrivata.getId(), langtBort.getId(), annasEgna.getId());
+        assertThat(andrasRunt(anna, lat, lng)).contains(bertils.getId())
+                .doesNotContain(langtBort.getId(), annas.getId());
 
-        // Bertil ser Annas delade, men inte sina egna
-        assertThat(deladeRunt(bertil, lat, lng)).contains(annasEgna.getId())
-                .doesNotContain(bertilsDelade.getId());
+        // Bertil ser Annas fångst, men inte sina egna
+        assertThat(andrasRunt(bertil, lat, lng)).contains(annas.getId())
+                .doesNotContain(bertils.getId());
     }
 
     @Test
-    void attSlutaDelaTarBortFangstenFranAndrasKarta() {
+    void raderadFangstForsvinnerFranAndrasKarta() {
         Long anna = nyAnvandare(nyEpost("anna"));
         Long bertil = nyAnvandare(nyEpost("bertil"));
         double lat = 65.0, lng = 21.0;
-        Fangst f = fangstService.spara(bertil, form("Gädda", lat, lng, true), null);
-        assertThat(deladeRunt(anna, lat, lng)).contains(f.getId());
+        Fangst f = fangstService.spara(bertil, form("Gädda", lat, lng), null);
+        assertThat(andrasRunt(anna, lat, lng)).contains(f.getId());
 
-        fangstService.uppdatera(bertil, f.getId(), form("Gädda", lat, lng, false), null);
+        fangstService.radera(bertil, f.getId());
 
-        assertThat(deladeRunt(anna, lat, lng)).doesNotContain(f.getId());
+        assertThat(andrasRunt(anna, lat, lng)).doesNotContain(f.getId());
     }
 
     @Test
@@ -126,9 +110,9 @@ class DeladeFangsterTest {
         nyAnvandare(annaEpost);
         Long bertil = nyAnvandare(bertilEpost);
         double lat = 66.1, lng = 17.5;
-        Fangst f = fangstService.spara(bertil, form("Gädda", lat, lng, true), "bild-delad-1");
+        Fangst f = fangstService.spara(bertil, form("Gädda", lat, lng), "bild-andra-1");
 
-        mockMvc.perform(get("/api/delade-fangster")
+        mockMvc.perform(get("/api/andras-fangster")
                         .param("syd", String.valueOf(lat - 0.1)).param("vast", String.valueOf(lng - 0.1))
                         .param("nord", String.valueOf(lat + 0.1)).param("ost", String.valueOf(lng + 0.1))
                         .with(user(annaEpost)))
@@ -139,11 +123,11 @@ class DeladeFangsterTest {
                 .andExpect(jsonPath("$[?(@.id == " + f.getId() + ")].langdCm").value(70))
                 .andExpect(jsonPath("$[?(@.id == " + f.getId() + ")].plats").value("Storsjön"))
                 .andExpect(jsonPath("$[?(@.id == " + f.getId() + ")].bildUrl")
-                        .value("/delade-fangster/" + f.getId() + "/bild"))
+                        .value("/andras-fangster/" + f.getId() + "/bild"))
                 // Anonymt: varken ägarens id, e-post eller bildens nyckel skickas
                 .andExpect(content().string(not(containsString("agare"))))
                 .andExpect(content().string(not(containsString(bertilEpost))))
-                .andExpect(content().string(not(containsString("bild-delad-1"))));
+                .andExpect(content().string(not(containsString("bild-andra-1"))));
     }
 
     @Test
@@ -151,13 +135,13 @@ class DeladeFangsterTest {
         String epost = nyEpost("stor");
         nyAnvandare(epost);
 
-        mockMvc.perform(get("/api/delade-fangster")
+        mockMvc.perform(get("/api/andras-fangster")
                         .param("syd", "50").param("vast", "0").param("nord", "70").param("ost", "30")
                         .with(user(epost)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fel").value("Området är för stort – zooma in på kartan"));
 
-        mockMvc.perform(get("/api/delade-fangster")
+        mockMvc.perform(get("/api/andras-fangster")
                         .param("syd", "60").param("vast", "15").param("nord", "59").param("ost", "16")
                         .with(user(epost)))
                 .andExpect(status().isBadRequest());
@@ -165,31 +149,30 @@ class DeladeFangsterTest {
 
     @Test
     void apiKraverInloggning() throws Exception {
-        mockMvc.perform(get("/api/delade-fangster")
+        mockMvc.perform(get("/api/andras-fangster")
                         .param("syd", "59").param("vast", "15").param("nord", "60").param("ost", "16"))
                 .andExpect(status().is3xxRedirection());
     }
 
     @Test
-    void bildVisasBaraForDeladeFangster() throws Exception {
+    void bildVisasPaKartanMenRedigeringArBaraForAgaren() throws Exception {
         String annaEpost = nyEpost("anna");
         nyAnvandare(annaEpost);
         Long bertil = nyAnvandare(nyEpost("bertil"));
-        Fangst delad = fangstService.spara(bertil, form("Gädda", 67.0, 20.0, true), "fangster/delad-bild");
-        Fangst privat = fangstService.spara(bertil, form("Lax", 67.0, 20.0, false), "fangster/privat-bild");
-        Fangst utanBild = fangstService.spara(bertil, form("Gös", 67.0, 20.0, true), null);
+        Fangst medBild = fangstService.spara(bertil, form("Gädda", 67.0, 20.0), "fangster/andra-bild");
+        Fangst utanBild = fangstService.spara(bertil, form("Gös", 67.0, 20.0), null);
 
-        // Delad med bild: skickas vidare till en signerad S3-länk
-        mockMvc.perform(get("/delade-fangster/{id}/bild", delad.getId()).with(user(annaEpost)))
+        // Med bild: skickas vidare till en signerad S3-länk
+        mockMvc.perform(get("/andras-fangster/{id}/bild", medBild.getId()).with(user(annaEpost)))
                 .andExpect(status().isFound())
-                .andExpect(header().string("Location", containsString("fangster/delad-bild")));
+                .andExpect(header().string("Location", containsString("fangster/andra-bild")));
 
-        mockMvc.perform(get("/delade-fangster/{id}/bild", privat.getId()).with(user(annaEpost)))
+        mockMvc.perform(get("/andras-fangster/{id}/bild", utanBild.getId()).with(user(annaEpost)))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/delade-fangster/{id}/bild", utanBild.getId()).with(user(annaEpost)))
+        mockMvc.perform(get("/andras-fangster/{id}/bild", 999_999_999L).with(user(annaEpost)))
                 .andExpect(status().isNotFound());
-        // Den vanliga bildadressen är fortfarande bara för ägaren
-        mockMvc.perform(get("/fangster/{id}/bild", delad.getId()).with(user(annaEpost)))
+        // Den vanliga bildadressen (och redigering) är fortfarande bara för ägaren
+        mockMvc.perform(get("/fangster/{id}/bild", medBild.getId()).with(user(annaEpost)))
                 .andExpect(status().isNotFound());
     }
 }

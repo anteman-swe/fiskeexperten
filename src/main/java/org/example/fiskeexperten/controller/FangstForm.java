@@ -45,9 +45,6 @@ public class FangstForm {
     /** Vald bild (frivillig). Kontrolleras i controllern att det är en bild. */
     private MultipartFile bild;
 
-    /** Visa fångsten anonymt för andra användare på kartan. */
-    private boolean delad;
-
     /** Satt när en befintlig fångst redigeras, annars null. */
     private Long id;
 
@@ -55,7 +52,6 @@ public class FangstForm {
     public static FangstForm ny() {
         FangstForm form = new FangstForm();
         form.setDatum(LocalDate.now());
-        form.setDelad(true); // förvalt: dela anonymt (går att kryssa ur)
         return form;
     }
 
@@ -70,7 +66,6 @@ public class FangstForm {
         form.setPlats(f.getPlats());
         form.setLat(f.getLat());
         form.setLng(f.getLng());
-        form.setDelad(f.isDelad());
         return form;
     }
 
@@ -102,7 +97,4 @@ public class FangstForm {
 
     public Double getLng() { return lng; }
     public void setLng(Double lng) { this.lng = lng; }
-
-    public boolean isDelad() { return delad; }
-    public void setDelad(boolean delad) { this.delad = delad; }
 }

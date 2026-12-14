@@ -27,7 +27,7 @@ export DB_PASSWORD=byt_till_ett_starkt_losenord
 - Demokonton: sätt miljövariablerna `FISKEEXPERTEN_DEMO_EMAIL=demo@fiskeexperten.se` och
   `FISKEEXPERTEN_DEMO_LOSENORD=demo1234` (t.ex. under Environment variables i IntelliJ). Då skapas
   **demo@fiskeexperten.se** med fyra exempelfångster och **granne@fiskeexperten.se** (samma lösenord) med
-  delade fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
+  fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
 - Öppna http://localhost:8080
 
 ## Artförslag med Gemini
@@ -42,13 +42,12 @@ Kontrollera artförslaget innan du sparar fångsten.
 
 ## Andras fångster på kartan
 
-När man registrerar en fångst är rutan **Visa fångsten anonymt för andra på kartan** ikryssad.
-Zoomar man in på kartan (zoomnivå 8 eller mer) visas andras delade fångster i området som grå nålar.
-Klick på en nål visar art, bild, datum, vikt, längd, plats och position – men aldrig vem som fångade den.
+Alla fångster syns för andra, alltid anonymt. Zoomar man in på kartan (zoomnivå 8 eller mer) visas
+andras fångster i området som grå nålar. Klick på en nål visar art, bild, datum, vikt, längd, plats och
+position – men aldrig vem som fångade den. De egna fångsterna visas som vanligt med färgade nålar.
 
-- `GET /api/delade-fangster?syd=&vast=&nord=&ost=` – delade fångster inom rutan (högst 10° × 20°, högst 200 st)
-- `GET /delade-fangster/{id}/bild` – bilden till en delad fångst
-- Fångster som fanns innan funktionen kom delas inte förrän ägaren kryssar i rutan.
+- `GET /api/andras-fangster?syd=&vast=&nord=&ost=` – andras fångster inom rutan (högst 10° × 20°, högst 200 st)
+- `GET /andras-fangster/{id}/bild` – bilden till en fångst på kartan
 
 Testa: logga in som demo@fiskeexperten.se och zooma in över Mälaren – där ligger grannens fångster.
 
