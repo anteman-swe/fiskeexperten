@@ -14,8 +14,8 @@ Krav: Java 21+, Maven, Docker (för PostGIS via Docker Compose).
 # Starta PostGIS-databasen och Floci (S3). Inte "app" – den skulle ta port 8080.
 docker compose up -d postgis floci
 
-# Sätt databaslösenordet
-export DB_PASSWORD=byt_till_ett_starkt_losenord
+# Första gången: skapa .env med lösenord, S3/Garage, demokonton och Gemini-nyckel
+cp .env.example .env
 
 # Bygg och kör
 ./mvnw spring-boot:run
@@ -24,8 +24,9 @@ export DB_PASSWORD=byt_till_ett_starkt_losenord
 - `spring.docker.compose.enabled=false`, så PostGIS och Floci startas med kommandot ovan.
   Vill du köra hela appen i Docker: `docker compose up -d` (då körs appen i containern `app`).
 - PostGIS nås på port **15432** på datorn (inte 5432), så att den inte krockar med en lokalt installerad PostgreSQL.
-- Demokonton: sätt miljövariablerna `FISKEEXPERTEN_DEMO_EMAIL=demo@fiskeexperten.se` och
-  `FISKEEXPERTEN_DEMO_LOSENORD=demo1234` (t.ex. under Environment variables i IntelliJ). Då skapas
+- `.env` läses automatiskt (både från IntelliJ och `./mvnw`) och finns i `.gitignore`.
+  Riktiga miljövariabler vinner över värdena i `.env`.
+- Demokonton: med `FISKEEXPERTEN_DEMO_EMAIL` och `FISKEEXPERTEN_DEMO_LOSENORD` ifyllda i `.env` skapas
   **demo@fiskeexperten.se** med fyra exempelfångster och **granne@fiskeexperten.se** (samma lösenord) med
   fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
 - Öppna http://localhost:8080
