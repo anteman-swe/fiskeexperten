@@ -12,7 +12,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.zip.CRC32;
@@ -177,53 +176,12 @@ class BildRensareTest {
     }
 
     @Test
-    void gifFarIngenKommentarEllerXmp() throws Exception {
-        byte[] gif = skriv("gif");
-        int start = 13 + ((gif[10] & 0x80) != 0 ? 3 * (1 << ((gif[10] & 7) + 1)) : 0);
-        ByteArrayOutputStream smutsig = new ByteArrayOutputStream();
-        smutsig.write(gif, 0, start);
-        smutsig.writeBytes(new byte[]{0x21, (byte) 0xFE, 5});
-        smutsig.writeBytes("Pauli".getBytes(StandardCharsets.US_ASCII));
-        smutsig.write(0);
-        smutsig.writeBytes(new byte[]{0x21, (byte) 0xFF, 11});
-        smutsig.writeBytes("XMP DataXMP".getBytes(StandardCharsets.US_ASCII));
-        smutsig.write(6);
-        smutsig.writeBytes("GPSLAT".getBytes(StandardCharsets.US_ASCII));
-        smutsig.write(0);
-        smutsig.write(gif, start, gif.length - start);
-
-        byte[] ren = BildRensare.rensa(smutsig.toByteArray()).data();
-
-        assertThat(innehaller(ren, "Pauli")).isFalse();
-        assertThat(innehaller(ren, "GPSLAT")).isFalse();
-        assertThat(las(ren)).isNotNull();
-    }
-
-    @Test
-    void webpFarIngenExifEllerXmp() {
-        ByteArrayOutputStream w = new ByteArrayOutputStream();
-        w.writeBytes("RIFF\0\0\0\0WEBP".getBytes(StandardCharsets.US_ASCII));
-        webpBit(w, "VP8X", new byte[]{0x0C, 0, 0, 0, 0, 0, 0, 0, 0, 0});
-        webpBit(w, "VP8L", new byte[]{0x2F, 1, 2, 3, 4});
-        webpBit(w, "EXIF", "Pauli GPSLAT".getBytes(StandardCharsets.US_ASCII));
-        webpBit(w, "XMP ", "<x>Pauli</x>".getBytes(StandardCharsets.US_ASCII));
-        byte[] webp = w.toByteArray();
-        ByteBuffer.wrap(webp, 4, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(webp.length - 8);
-
-        byte[] ren = BildRensare.rensa(webp).data();
-
-        assertThat(innehaller(ren, "Pauli")).isFalse();
-        assertThat(innehaller(ren, "GPSLAT")).isFalse();
-        assertThat(innehaller(ren, "VP8L")).isTrue();
-        assertThat(ren[20] & 0x0C).isZero(); // flaggorna för EXIF/XMP
-        assertThat(ByteBuffer.wrap(ren, 4, 4).order(ByteOrder.LITTLE_ENDIAN).getInt()).isEqualTo(ren.length - 8);
-    }
-
-    @Test
-    void heicOchTrasigaFilerNekas() throws Exception {
-        assertThatThrownBy(() -> BildRensare.rensa("\0\0\0\u0018ftypheic\0\0\0\0".getBytes(StandardCharsets.ISO_8859_1)))
+    void andraFormatOchTrasigaFilerNekas() throws Exception {
+        assertThatThrownBy(() -> BildRensare.rensa(skriv("gif")))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("HEIC");
+                .hasMessage("Filen måste vara en JPG- eller PNG-bild");
+        assertThatThrownBy(() -> BildRensare.rensa("\0\0\0\u0018ftypheic\0\0\0\0".getBytes(StandardCharsets.ISO_8859_1)))
+                .isInstanceOf(IllegalArgumentException.class);
         byte[] avklippt = Arrays.copyOf(jpegFranMobil(skriv("jpg")), 30);
         assertThatThrownBy(() -> BildRensare.rensa(avklippt)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> BildRensare.rensa("<svg onload=alert(1)>".getBytes(StandardCharsets.US_ASCII)))
@@ -239,14 +197,5 @@ class BildRensareTest {
         crc.update(d);
         b.putInt((int) crc.getValue());
         return b.array();
-    }
-
-    private static void webpBit(ByteArrayOutputStream ut, String typ, byte[] data) {
-        ut.writeBytes(typ.getBytes(StandardCharsets.US_ASCII));
-        ut.writeBytes(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(data.length).array());
-        ut.writeBytes(data);
-        if ((data.length & 1) == 1) {
-            ut.write(0);
-        }
     }
 }
