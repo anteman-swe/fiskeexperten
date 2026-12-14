@@ -10,7 +10,7 @@ import java.net.URI;
 import java.util.Optional;
 
 /**
- * Gemensamt svar för fångstbilder (egna och andras).
+ * Svar för ägarens egna fångstbilder (andras bilder skickas rensade av AndrasFangsterController).
  * Med S3 skickas webbläsaren vidare (302) till en tillfällig, signerad länk direkt till bilden i bucketen.
  * Utan sådana länkar (minneslagring) skickar servern bilden själv.
  */

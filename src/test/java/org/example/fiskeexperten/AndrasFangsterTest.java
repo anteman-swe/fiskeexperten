@@ -3,6 +3,7 @@ package org.example.fiskeexperten;
 import org.example.fiskeexperten.controller.FangstForm;
 import org.example.fiskeexperten.model.Fangst;
 import org.example.fiskeexperten.service.AnvandarService;
+import org.example.fiskeexperten.service.BildLagring;
 import org.example.fiskeexperten.service.FangstService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,6 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * och bara inom det område som kartan frågar efter.
  * Varje test lägger sina fångster på en egen plats i Norrland, så att testerna inte ser varandras.
  */
-@SpringBootTest
+@SpringBootTest(properties = "fiskeexperten.bilder.lagring=minne") // bilder i minnet, ingen S3 behövs
 @AutoConfigureMockMvc
 @Import(PostGisTestConfig.class)
 class AndrasFangsterTest {
@@ -45,6 +45,9 @@ class AndrasFangsterTest {
 
     @Autowired
     private AnvandarService anvandarService;
+
+    @Autowired
+    private BildLagring bildLagring;
 
     private String nyEpost(String namn) {
         return namn + "-" + RAKNARE.incrementAndGet() + "@andra.se";
@@ -155,17 +158,21 @@ class AndrasFangsterTest {
     }
 
     @Test
-    void bildVisasPaKartanMenRedigeringArBaraForAgaren() throws Exception {
+    void andraFarBildenRensadAvenOmDenSparadesOrensad() throws Exception {
         String annaEpost = nyEpost("anna");
         nyAnvandare(annaEpost);
         Long bertil = nyAnvandare(nyEpost("bertil"));
-        Fangst medBild = fangstService.spara(bertil, form("Gädda", 67.0, 20.0), "fangster/andra-bild");
+        // En gammal bild som laddades upp innan rensningen fanns: GPS och namn ligger kvar i filen
+        String nyckel = bildLagring.spara(BildRensareTest.jpegFranMobil(BildRensareTest.skriv("jpg")), "image/jpeg");
+        Fangst medBild = fangstService.spara(bertil, form("Gädda", 67.0, 20.0), nyckel);
         Fangst utanBild = fangstService.spara(bertil, form("Gös", 67.0, 20.0), null);
 
-        // Med bild: skickas vidare till en signerad S3-länk
-        mockMvc.perform(get("/andras-fangster/{id}/bild", medBild.getId()).with(user(annaEpost)))
-                .andExpect(status().isFound())
-                .andExpect(header().string("Location", containsString("fangster/andra-bild")));
+        byte[] svar = mockMvc.perform(get("/andras-fangster/{id}/bild", medBild.getId()).with(user(annaEpost)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(BildRensareTest.innehaller(svar, "GPSLAT")).isFalse();
+        assertThat(BildRensareTest.innehaller(svar, "Pauli")).isFalse();
 
         mockMvc.perform(get("/andras-fangster/{id}/bild", utanBild.getId()).with(user(annaEpost)))
                 .andExpect(status().isNotFound());

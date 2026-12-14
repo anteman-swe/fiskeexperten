@@ -3,7 +3,10 @@ package org.example.fiskeexperten.controller;
 import org.example.fiskeexperten.model.Fangst;
 import org.example.fiskeexperten.service.AnvandarService;
 import org.example.fiskeexperten.service.BildLagring;
+import org.example.fiskeexperten.service.BildRensare;
 import org.example.fiskeexperten.service.FangstService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Andras fångster i närheten. Kräver inloggning (SecurityConfig) och visar aldrig vem som fångade dem.
@@ -46,10 +50,29 @@ public class AndrasFangsterController {
                 .toList();
     }
 
-    /** Bilden till en fångst på kartan. 404 om fångsten inte finns eller saknar bild. */
+    /**
+     * Bilden till en fångst på kartan, alltid rensad från dold information (GPS, namn, kamera).
+     * Servern skickar bilden själv i stället för en S3-länk, så att även bilder som laddades upp
+     * innan rensningen fanns rensas innan någon annan ser dem.
+     * 404 om fångsten inte finns, saknar bild eller bilden inte går att rensa.
+     */
     @GetMapping("/andras-fangster/{id}/bild")
     public ResponseEntity<byte[]> bild(@PathVariable Long id) {
-        return BildSvar.skicka(bildLagring, fangstService.hittaForKartan(id).map(Fangst::getBildNyckel));
+        return fangstService.hittaForKartan(id)
+                .map(Fangst::getBildNyckel)
+                .flatMap(bildLagring::hamta)
+                .flatMap(bild -> {
+                    try {
+                        return java.util.Optional.of(BildRensare.rensa(bild.data()));
+                    } catch (IllegalArgumentException e) {
+                        return java.util.Optional.empty(); // t.ex. en gammal HEIC – visas inte för andra
+                    }
+                })
+                .map(ren -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(ren.contentType()))
+                        .cacheControl(CacheControl.maxAge(10, TimeUnit.MINUTES).cachePrivate())
+                        .body(ren.data()))
+                .orElse(ResponseEntity.notFound().build());
     }
 
     /** För stort eller ogiltigt område → 400 med ett meddelande som kartan kan visa. */

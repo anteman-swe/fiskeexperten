@@ -53,6 +53,8 @@ public final class BildRensare {
      * kommentarer (COM). Vi behåller bara det som behövs för att visa bilden: APP0 (JFIF),
      * APP2 med färgprofil (ICC) och APP14 (Adobe, behövs för vissa färgformat).
      * Rotationen läses ur EXIF och skrivs tillbaka som ett minimalt EXIF med bara den uppgiften.
+     * Progressiva JPEG har flera "scans" med segment emellan – de gås igenom allihop, och allt
+     * som ligger efter bildens slut (EOI) kastas.
      */
     private static byte[] rensaJpeg(byte[] in) {
         ByteArrayOutputStream ut = new ByteArrayOutputStream(in.length);
@@ -70,13 +72,19 @@ public final class BildRensare {
                 i++;
                 continue;
             }
-            if (markor == 0xDA || markor == 0xD9) {
-                // Start of scan: resten är själva bilddatan, den kopieras som den är
-                if (!rotationSkriven && rotation != 1) {
-                    skrivRotation(ut, rotation);
-                }
-                ut.write(in, i, in.length - i);
+            if (markor == 0xD9) { // EOI: bildens slut – allt efter kastas
+                ut.write(0xFF);
+                ut.write(0xD9);
                 return ut.toByteArray();
+            }
+            if (markor >= 0xD0 && markor <= 0xD7 || markor == 0x01) { // RST/TEM saknar längd
+                ut.write(in, i, 2);
+                i += 2;
+                continue;
+            }
+            if (markor == 0xDA && !rotationSkriven && rotation != 1) {
+                skrivRotation(ut, rotation);
+                rotationSkriven = true;
             }
             int langd = ((in[i + 2] & 0xFF) << 8) | (in[i + 3] & 0xFF);
             int slut = i + 2 + langd;
@@ -107,6 +115,24 @@ public final class BildRensare {
                 ut.write(in, i, slut - i);
             }
             i = slut;
+            if (markor == 0xDA) {
+                // Start of scan: komprimerad bilddata fram till nästa riktiga markör.
+                // FF 00 (en vanlig FF-byte) och FF D0–D7 (omstartsmarkörer) hör till datan.
+                int j = i;
+                while (j + 1 < in.length) {
+                    if ((in[j] & 0xFF) == 0xFF) {
+                        int nasta = in[j + 1] & 0xFF;
+                        if (nasta != 0x00 && !(nasta >= 0xD0 && nasta <= 0xD7)) {
+                            break;
+                        }
+                        j += 2;
+                    } else {
+                        j++;
+                    }
+                }
+                ut.write(in, i, j - i);
+                i = j;
+            }
         }
         throw new IllegalArgumentException("Bilden verkar vara trasig");
     }
