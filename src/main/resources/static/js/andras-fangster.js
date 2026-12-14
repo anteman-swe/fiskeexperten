@@ -62,7 +62,7 @@
   }
 
   const lager = L.layerGroup().addTo(karta);
-  const visade = {}; // id -> markör, så att öppna popupper inte stängs när kartan flyttas
+  const visade = {}; // id -> { markor, data }, så att öppna popupper inte stängs när kartan flyttas
   let senasteFraga = 0;
 
   function visa(text) {
@@ -71,7 +71,7 @@
 
   function rensa() {
     Object.keys(visade).forEach(function (id) {
-      lager.removeLayer(visade[id]);
+      lager.removeLayer(visade[id].markor);
       delete visade[id];
     });
   }
@@ -87,15 +87,29 @@
 
     Object.keys(visade).forEach(function (id) {
       if (!nya[id]) {
-        lager.removeLayer(visade[id]);
+        lager.removeLayer(visade[id].markor);
         delete visade[id];
       }
     });
     lista.forEach(function (f) {
-      if (visade[f.id]) return;
-      visade[f.id] = L.marker([f.lat, f.lng], { icon: ikon, title: f.art + ' (annan fiskare)' })
+      const data = JSON.stringify(f);
+      const befintlig = visade[f.id];
+      if (befintlig) {
+        // Samma nål ligger kvar (så att en öppen popup inte stängs), men får nya uppgifter
+        // om ägaren har ändrat fångsten sedan sist.
+        if (befintlig.data !== data) {
+          befintlig.markor.setLatLng([f.lat, f.lng]);
+          befintlig.markor.setPopupContent(popupHtml(f));
+          const el = befintlig.markor.getElement && befintlig.markor.getElement();
+          if (el) el.title = f.art + ' (annan fiskare)';
+          befintlig.data = data;
+        }
+        return;
+      }
+      const markor = L.marker([f.lat, f.lng], { icon: ikon, title: f.art + ' (annan fiskare)' })
           .bindPopup(popupHtml(f), { className: 'fisk-popup', minWidth: 240, maxWidth: 260 })
           .addTo(lager);
+      visade[f.id] = { markor: markor, data: data };
     });
 
     visa(lista.length === 0

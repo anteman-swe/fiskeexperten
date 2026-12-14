@@ -48,6 +48,8 @@ position – men aldrig vem som fångade den. De egna fångsterna visas som vanl
 
 - `GET /api/andras-fangster?syd=&vast=&nord=&ost=` – andras fångster inom rutan (högst 10° × 20°, högst 200 st)
 - `GET /andras-fangster/{id}/bild` – bilden till en fångst på kartan
+- Uppladdade bilder rensas från dold information (GPS-position, kamera, namn, kommentarer) innan de sparas,
+  se `BildRensare`. Bara rotationen behålls. HEIC nekas eftersom det formatet inte går att rensa säkert.
 
 Testa: logga in som demo@fiskeexperten.se och zooma in över Mälaren – där ligger grannens fångster.
 

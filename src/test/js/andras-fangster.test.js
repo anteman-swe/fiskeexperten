@@ -30,6 +30,8 @@ function setup({ zoom = 10, svar = { ok: true, data: [] } } = {}) {
             const m = {
                 latlng, options, popup: null,
                 bindPopup(html) { this.popup = html; return this; },
+                setPopupContent(html) { this.popup = html; return this; },
+                setLatLng(ll) { this.latlng = ll; return this; },
                 addTo(l) { l.lagt.add(this); return this; }
             };
             markorer.push(m);
@@ -124,6 +126,20 @@ test("när kartan flyttas behålls nålar som finns kvar och nya läggs till", a
     assert.equal(ui.markorer.length, 2); // Gäddan ritades inte om
     assert.ok(ui.lager.lagt.has(forsta));
     assert.equal(ui.lager.lagt.size, 2);
+});
+
+test("en ändrad fångst får ny position och popup på samma nål", async () => {
+    const ui = setup({ svar: { ok: true, data: [GADDA] } });
+    await vanta();
+    const nal = ui.markorer[0];
+    ui.sattSvar({ ok: true, data: [{ ...GADDA, art: "Gös", lat: 59.6, lng: 16.3, viktKg: 2.5 }] });
+    ui.karta.listeners.moveend();
+    await vanta();
+    assert.equal(ui.markorer.length, 1); // ingen ny nål
+    assert.deepEqual(Array.from(nal.latlng), [59.6, 16.3]);
+    assert.match(nal.popup, /Gös/);
+    assert.match(nal.popup, /2,5 kg/);
+    assert.ok(ui.lager.lagt.has(nal));
 });
 
 test("felmeddelande från servern visas", async () => {

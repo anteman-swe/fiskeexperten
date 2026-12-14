@@ -15,7 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.example.fiskeexperten.model.Fangst;
 import org.example.fiskeexperten.service.AnvandarService;
 import org.example.fiskeexperten.service.BildLagring;
-import org.example.fiskeexperten.service.BildTyp;
+import org.example.fiskeexperten.service.BildRensare;
 import org.example.fiskeexperten.service.FangstService;
 
 import java.io.IOException;
@@ -171,24 +171,32 @@ public class KartaController {
     }
 
     /**
-     * Bara vanliga fotoformat godkänns. Filens innehåll kontrolleras (BildTyp), inte bara den
+     * Bara vanliga fotoformat godkänns. Filens innehåll kontrolleras (BildTyp/BildRensare), inte bara den
      * Content-Type som webbläsaren skickar – den kan vara falsk. SVG m.m. nekas eftersom de kan innehålla skript.
      */
     private void kontrolleraBild(FangstForm form, BindingResult result) throws IOException {
         MultipartFile bild = form.getBild();
-        if (bild != null && !bild.isEmpty() && BildTyp.identifiera(bild).isEmpty()) {
-            result.rejectValue("bild", "bild.typ", "Filen måste vara en bild (jpg, png, webp, gif eller heic)");
+        if (bild == null || bild.isEmpty()) {
+            return;
+        }
+        try {
+            BildRensare.rensa(bild.getBytes());
+        } catch (IllegalArgumentException e) {
+            result.rejectValue("bild", "bild.typ", e.getMessage());
         }
     }
 
-    /** Sparar bilden med den typ som filens innehåll visar. */
+    /**
+     * Sparar bilden utan dold information (GPS-position, kamera, namn m.m.), eftersom andra
+     * användare ser fångstbilderna på kartan. Se BildRensare.
+     */
     private String sparaBildOmFinns(FangstForm form) throws IOException {
         MultipartFile bild = form.getBild();
         if (bild == null || bild.isEmpty()) {
             return null;
         }
-        String typ = BildTyp.identifiera(bild).orElseThrow(); // redan kontrollerad i kontrolleraBild
-        return bildLagring.spara(bild, typ);
+        BildRensare.RensadBild ren = BildRensare.rensa(bild.getBytes()); // redan kontrollerad i kontrolleraBild
+        return bildLagring.spara(ren.data(), ren.contentType());
     }
 
     /** Visa sidan igen med panelen öppen och felmeddelanden. */
