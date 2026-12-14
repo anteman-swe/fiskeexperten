@@ -3,7 +3,11 @@ package org.example.fiskeexperten;
 import org.example.fiskeexperten.service.BildRensare;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -32,7 +36,7 @@ class BildRensareTest {
         return img;
     }
 
-    private static byte[] skriv(String format) throws Exception {
+    static byte[] skriv(String format) throws Exception {
         ByteArrayOutputStream ut = new ByteArrayOutputStream();
         ImageIO.write(bild(), format, ut);
         return ut.toByteArray();
@@ -42,7 +46,7 @@ class BildRensareTest {
         return ImageIO.read(new ByteArrayInputStream(data));
     }
 
-    private static boolean innehaller(byte[] b, String text) {
+    static boolean innehaller(byte[] b, String text) {
         return new String(b, StandardCharsets.ISO_8859_1).contains(text);
     }
 
@@ -70,7 +74,8 @@ class BildRensareTest {
         return ut.toByteArray();
     }
 
-    private static byte[] jpegFranMobil(byte[] jpeg) {
+    /** En JPEG med EXIF (GPS, namn, rotation) och en kommentar – som en orensad bild från mobilen. */
+    static byte[] jpegFranMobil(byte[] jpeg) {
         ByteArrayOutputStream ut = new ByteArrayOutputStream();
         ut.write(jpeg, 0, 2);
         ut.writeBytes(exifFranMobil());
@@ -112,6 +117,47 @@ class BildRensareTest {
         assertThat(ren[exif + 6 + 8 + 2 + 8 + 1]).isEqualTo((byte) 6);
         // Att rensa en gång till ändrar inget
         assertThat(BildRensare.rensa(ren).data()).isEqualTo(ren);
+    }
+
+    @Test
+    void progressivJpegRensasMellanScansOchEfterSlutet() throws Exception {
+        ImageWriter skrivare = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ImageWriteParam param = skrivare.getDefaultWriteParam();
+        param.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (MemoryCacheImageOutputStream ios = new MemoryCacheImageOutputStream(bos)) {
+            skrivare.setOutput(ios);
+            skrivare.write(null, new IIOImage(bild(), null, null), param);
+        }
+        byte[] ren = bos.toByteArray();
+        // Hitta andra scan (FF DA) och lägg en kommentar + XMP framför den, och text efter slutet
+        int forsta = -1;
+        int andra = -1;
+        for (int i = 0; i + 1 < ren.length; i++) {
+            if ((ren[i] & 0xFF) == 0xFF && (ren[i + 1] & 0xFF) == 0xDA) {
+                if (forsta < 0) {
+                    forsta = i;
+                } else {
+                    andra = i;
+                    break;
+                }
+            }
+        }
+        assertThat(andra).isPositive();
+        ByteArrayOutputStream smutsig = new ByteArrayOutputStream();
+        smutsig.write(ren, 0, andra);
+        smutsig.writeBytes(new byte[]{(byte) 0xFF, (byte) 0xFE, 0, 14});
+        smutsig.writeBytes("Pauli GPSLAT".getBytes(StandardCharsets.US_ASCII));
+        smutsig.writeBytes(new byte[]{(byte) 0xFF, (byte) 0xE1, 0, 12});
+        smutsig.writeBytes("XMPGPSLAT2".getBytes(StandardCharsets.US_ASCII));
+        smutsig.write(ren, andra, ren.length - andra);
+        smutsig.writeBytes("EFTER-SLUTET GPSLAT".getBytes(StandardCharsets.US_ASCII));
+
+        byte[] rensad = BildRensare.rensa(smutsig.toByteArray()).data();
+
+        assertThat(innehaller(rensad, "GPSLAT")).isFalse();
+        assertThat(innehaller(rensad, "Pauli")).isFalse();
+        assertThat(rensad).isEqualTo(ren); // exakt samma som den ursprungliga, rena filen
     }
 
     @Test
