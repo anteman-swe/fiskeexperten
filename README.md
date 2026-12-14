@@ -55,14 +55,14 @@ Kontrollera artförslaget innan du sparar fångsten.
 ## Struktur
 
 ```
-src/main/java/se/fiskeexperten/
+src/main/java/org/example/fiskeexperten/
 ├── FiskeexpertenApplication.java
-├── config/           ← Säkerhetskonfiguration
-├── controller/       ← Webbf controlerar (/karta, /fangster, /login, …)
+├── config/           ← S3-klient och demodata
+├── controller/       ← Webbkontroller (/karta, /fangster, /login, …)
 ├── model/            ← JPA-entiteter (Fangst, Anvandare)
 ├── repository/       ← Spring Data-repositories
 ├── service/          ← Affärslogik
-└── security/         ← OAuth2 / säkerhetskomponenter
+└── security/         ← Säkerhetskonfiguration (inloggning, CSRF)
 
 src/main/resources/
 ├── templates/        ← Thymeleaf-mallar
