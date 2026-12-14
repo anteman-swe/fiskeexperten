@@ -93,6 +93,9 @@ public class S3BildLagring implements BildLagring {
     /** Tillfällig, signerad länk direkt till bilden i S3. */
     @Override
     public Optional<URI> visningsLank(String nyckel) {
+        if (!egenskaper.direktaLankar()) {
+            return Optional.empty(); // appen skickar bilden själv (BildSvar)
+        }
         GetObjectPresignRequest request = GetObjectPresignRequest.builder()
                 .signatureDuration(egenskaper.lankGiltighet())
                 .getObjectRequest(r -> r.bucket(egenskaper.bucket()).key(nyckel))

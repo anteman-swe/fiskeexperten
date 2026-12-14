@@ -15,6 +15,9 @@ import java.time.Duration;
  * @param secretKey     hemlig nyckel
  * @param bucket        bucketen där fångstbilderna sparas (privat – ingen publik åtkomst)
  * @param lankGiltighet hur länge en presignerad visningslänk fungerar
+ * @param direktaLankar true = webbläsaren hämtar bilden direkt från S3 med en presignerad länk.
+ *                      false = appen hämtar bilden och skickar den vidare (behövs när S3-servern
+ *                      inte tillåter att bilderna visas på andra webbplatser, t.ex. Garage-servern)
  */
 @ConfigurationProperties("fiskeexperten.s3")
 public record S3Egenskaper(
@@ -23,5 +26,6 @@ public record S3Egenskaper(
         String accessKey,
         String secretKey,
         String bucket,
-        Duration lankGiltighet) {
+        Duration lankGiltighet,
+        boolean direktaLankar) {
 }

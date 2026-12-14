@@ -45,7 +45,7 @@ class S3BildLagringTest {
 
         S3Egenskaper egenskaper = new S3Egenskaper(
                 "http://" + floci.getHost() + ":" + floci.getMappedPort(4566),
-                "us-east-1", "test", "test", "test-bilder", Duration.ofMinutes(5));
+                "us-east-1", "test", "test", "test-bilder", Duration.ofMinutes(5), true);
         S3Konfig konfig = new S3Konfig();
         s3 = konfig.s3Client(egenskaper);
         presigner = konfig.s3Presigner(egenskaper);
