@@ -130,6 +130,7 @@
   kartlager().addTo(karta);
   begransaKarta(karta);
   ctrlScrollZoom(karta);
+  window.fiskeKarta = karta; // används av andras-fangster.js
 
   const markorer = {};
   const grupp = L.featureGroup().addTo(karta);

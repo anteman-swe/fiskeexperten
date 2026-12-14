@@ -1,9 +1,6 @@
 package org.example.fiskeexperten.controller;
 
 import jakarta.validation.Valid;
-import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,7 +19,6 @@ import org.example.fiskeexperten.service.BildTyp;
 import org.example.fiskeexperten.service.FangstService;
 
 import java.io.IOException;
-import java.net.URI;
 import java.security.Principal;
 import java.util.Optional;
 
@@ -164,26 +160,7 @@ public class KartaController {
      */
     @GetMapping("/fangster/{id}/bild")
     public ResponseEntity<byte[]> bild(@PathVariable Long id, Principal principal) {
-        Optional<String> nyckel = fangstService.hitta(agare(principal), id).map(Fangst::getBildNyckel);
-        if (nyckel.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        Optional<URI> lank = bildLagring.visningsLank(nyckel.get());
-        if (lank.isPresent()) {
-            // no-store: be om en ny signerad länk varje gång, så att en gammal (utgången) inte återanvänds
-            return ResponseEntity.status(HttpStatus.FOUND)
-                    .location(lank.get())
-                    .cacheControl(CacheControl.noStore())
-                    .build();
-        }
-
-        return bildLagring.hamta(nyckel.get())
-                .map(b -> ResponseEntity.ok()
-                        .contentType(MediaType.parseMediaType(b.contentType()))
-                        .cacheControl(CacheControl.noCache())
-                        .body(b.data()))
-                .orElse(ResponseEntity.notFound().build());
+        return BildSvar.skicka(bildLagring, fangstService.hitta(agare(principal), id).map(Fangst::getBildNyckel));
     }
 
     // ---- Hjälpmetoder ----
