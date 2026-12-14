@@ -1,8 +1,5 @@
 package org.example.fiskeexperten.service;
 
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
 import java.net.URI;
 import java.util.Optional;
 
@@ -15,9 +12,10 @@ public interface BildLagring {
 
     /**
      * Sparar bilden och returnerar en nyckel som används för att hämta den igen.
-     * contentType är bildens verkliga typ enligt BildTyp – inte det webbläsaren påstod.
+     * data ska redan vara rensad från metadata (BildRensare), och contentType är bildens
+     * verkliga typ – inte det webbläsaren påstod.
      */
-    String spara(MultipartFile fil, String contentType) throws IOException;
+    String spara(byte[] data, String contentType);
 
     Optional<Bild> hamta(String nyckel);
 

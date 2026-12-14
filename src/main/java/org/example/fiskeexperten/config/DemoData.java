@@ -5,6 +5,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.example.fiskeexperten.model.Anvandare;
 import org.example.fiskeexperten.model.Fangst;
 import org.example.fiskeexperten.repository.FangstRepository;
@@ -18,7 +19,9 @@ import java.time.LocalDate;
  * Lägger också in en "granne" (granne@fiskeexperten.se, samma lösenord) med fångster nära
  * demokontots, så att man ser hur andras fångster visas anonymt på kartan.
  * Avstängt som standard (fiskeexperten.demo.email och .losenord är tomma i application.properties);
- * slås på med profilen "dev" (application-dev.properties).
+ * slås på med miljövariablerna FISKEEXPERTEN_DEMO_EMAIL och FISKEEXPERTEN_DEMO_LOSENORD.
+ * Varje konto skapas i en egen transaktion: går något fel skapas varken kontot eller dess fångster,
+ * så nästa start försöker igen i stället för att lämna ett konto utan fångster.
  */
 @Component
 public class DemoData implements ApplicationRunner {
@@ -28,17 +31,20 @@ public class DemoData implements ApplicationRunner {
     private final AnvandarService anvandare;
     private final FangstRepository fangster;
     private final PasswordEncoder losenordsKodare;
+    private final TransactionTemplate transaktion;
     private final String epost;
     private final String losenord;
 
     public DemoData(AnvandarService anvandare,
                     FangstRepository fangster,
                     PasswordEncoder losenordsKodare,
+                    TransactionTemplate transaktion,
                     @Value("${fiskeexperten.demo.email:}") String epost,
                     @Value("${fiskeexperten.demo.losenord:}") String losenord) {
         this.anvandare = anvandare;
         this.fangster = fangster;
         this.losenordsKodare = losenordsKodare;
+        this.transaktion = transaktion;
         this.epost = epost;
         this.losenord = losenord;
     }
@@ -48,12 +54,16 @@ public class DemoData implements ApplicationRunner {
         if (epost.isBlank() || losenord.isBlank()) {
             return;
         }
-        if (!anvandare.finns(epost)) {
-            skapaDemokonto();
-        }
-        if (!anvandare.finns(GRANNE)) {
-            skapaGranne();
-        }
+        transaktion.executeWithoutResult(status -> {
+            if (!anvandare.finns(epost)) {
+                skapaDemokonto();
+            }
+        });
+        transaktion.executeWithoutResult(status -> {
+            if (!anvandare.finns(GRANNE)) {
+                skapaGranne();
+            }
+        });
     }
 
     private void skapaDemokonto() {

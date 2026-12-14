@@ -2,9 +2,7 @@ package org.example.fiskeexperten.service;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,9 +19,9 @@ public class MinnesBildLagring implements BildLagring {
     private final Map<String, Bild> bilder = new ConcurrentHashMap<>();
 
     @Override
-    public String spara(MultipartFile fil, String contentType) throws IOException {
+    public String spara(byte[] data, String contentType) {
         String nyckel = UUID.randomUUID().toString();
-        bilder.put(nyckel, new Bild(fil.getBytes(), contentType));
+        bilder.put(nyckel, new Bild(data, contentType));
         return nyckel;
     }
 
