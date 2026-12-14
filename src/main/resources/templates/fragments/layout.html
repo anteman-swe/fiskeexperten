@@ -16,42 +16,43 @@
     <!-- Leaflet: kartbibliotek (OpenStreetMap) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 
-    <!-- Tailwind CSS (kompilerad av tailwind-maven-plugin) -->
-    <link rel="stylesheet" th:href="@{/css/output.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 
 <body>
 
-<header th:fragment="header(aktiv)" class="topbar bg-lake text-lake-foreground sticky top-0 z-50 flex justify-between items-center px-6">
-    <a th:href="@{/karta}" class="brand flex items-center gap-2 font-semibold">
-        <svg th:replace="~{fragments/icons :: fish('icon w-5 h-5')}"></svg> FiskeExperten
+<header th:fragment="header(aktiv)" class="topbar">
+    <a th:href="@{/karta}" class="brand">
+        <svg th:replace="~{fragments/icons :: fish('icon')}"></svg> FiskeExperten
     </a>
-    <nav class="topbar__nav hidden md:flex gap-5 text-sm mx-auto">
-        <a th:href="@{/karta}" th:classappend="${aktiv == 'karta'} ? 'opacity-100' : 'opacity-80'">Karta</a>
+    <nav class="topbar__nav">
+        <a th:href="@{/karta}" th:classappend="${aktiv == 'karta'} ? 'active'">Karta</a>
         <a th:href="@{/karta} + '#fangster'">Mina fångster</a>
-        <a th:href="@{/om}" th:classappend="${aktiv == 'om'} ? 'opacity-100' : 'opacity-80'">Om</a>
+        <a th:href="@{/om}" th:classappend="${aktiv == 'om'} ? 'active'">Om</a>
     </nav>
-    <!-- Utloggning på skrivbordet -->
-    <form th:action="@{/logga-ut}" method="post" class="topbar__logout hidden md:flex items-center gap-1 text-sm">
-        <button type="submit" class="topbar__logout-btn flex items-center gap-1 px-0 bg-none border-0 text-inherit font-inherit cursor-pointer">
-            <svg th:replace="~{fragments/icons :: logOut('icon w-4 h-4')}"></svg> Logga ut
+    <!-- Utloggning kräver POST (CSRF-skyddad), därför ett formulär i stället för en länk -->
+    <form th:action="@{/logga-ut}" method="post" class="topbar__logout">
+        <button type="submit" class="topbar__logout-btn">
+            <svg th:replace="~{fragments/icons :: logOut('icon icon-sm')}"></svg> Logga ut
         </button>
     </form>
-    <!-- Mobilmeny-knapp (syns bara på mobil) -->
-    <button type="button" id="mobilmeny-knapp" class="md:hidden flex items-center gap-1 px-0 bg-none border-0 text-inherit cursor-pointer">
-        <svg th:replace="~{fragments/icons :: menu('icon w-6 h-6')}"></svg>
+
+    <!-- Mobilmeny: knappen och panelen syns bara på smala skärmar (karta.js öppnar/stänger) -->
+    <button type="button" id="mobilmeny-knapp" class="icon-btn topbar__menyknapp"
+            aria-label="Meny" aria-controls="mobilmeny" aria-expanded="false">
+        <svg th:replace="~{fragments/icons :: menu('icon')}"></svg>
     </button>
-    <!-- Mobilmeny-panel (öppnas nedåt under headern) -->
-    <div id="mobilmeny" class="md:hidden hidden absolute top-full left-0 right-0 bg-lake text-lake-foreground p-4 flex flex-col gap-3 border-t border-lake/30">
-        <a th:href="@{/karta}" th:classappend="${aktiv == 'karta'} ? 'opacity-100' : 'opacity-80'" class="text-sm hover:opacity-100">Karta</a>
-        <a th:href="@{/karta} + '#fangster'" class="text-sm hover:opacity-100">Mina fångster</a>
-        <a th:href="@{/om}" th:classappend="${aktiv == 'om'} ? 'opacity-100' : 'opacity-80'" class="text-sm hover:opacity-100">Om</a>
-        <form th:action="@{/logga-ut}" method="post" class="mt-2">
-            <button type="submit" class="text-sm hover:opacity-100 flex items-center gap-2">
-                <svg th:replace="~{fragments/icons :: logOut('icon w-5 h-5')}"></svg> Logga ut
+    <div id="mobilmeny" class="mobilmeny hidden">
+        <a th:href="@{/karta}" th:classappend="${aktiv == 'karta'} ? 'active'">Karta</a>
+        <a th:href="@{/karta} + '#fangster'">Mina fångster</a>
+        <a th:href="@{/om}" th:classappend="${aktiv == 'om'} ? 'active'">Om</a>
+        <form th:action="@{/logga-ut}" method="post">
+            <button type="submit" class="topbar__logout-btn">
+                <svg th:replace="~{fragments/icons :: logOut('icon icon-sm')}"></svg> Logga ut
             </button>
         </form>
     </div>
 </header>
+
 </body>
 </html>

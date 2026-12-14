@@ -5,22 +5,22 @@
 
 <header th:replace="~{fragments/layout :: header('om')}"></header>
 
-<main class="container max-w-[44rem] mx-auto pt-12 p-6">
-    <article class="card prose bg-card rounded-2xl shadow-soft p-8">
-        <h1 class="text-3xl font-bold font-display">Om FiskeExperten</h1>
-        <p class="mt-2">
+<main class="container container--narrow">
+    <article class="card prose">
+        <h1>Om FiskeExperten</h1>
+        <p>
             FiskeExperten är en fångstdagbok på kartan. Ladda upp en bild på din fångst,
             markera var du fick den och låt AI:n berätta vilken art det är.
         </p>
-        <h2 class="text-xl font-bold mt-6">Så funkar det</h2>
-        <ol class="mt-2 pl-6 list-decimal">
+        <h2>Så funkar det</h2>
+        <ol>
             <li>Klicka på <strong>Ny fångst</strong> på kartan.</li>
             <li>Ladda upp en bild och fyll i art, vikt och längd.</li>
             <li>Klicka på kartan där du fick fisken och spara.</li>
         </ol>
-        <h2 class="text-xl font-bold mt-6">Vilka är vi?</h2>
-        <p class="mt-2">Grupp E – ett skolprojekt byggt med Spring Boot, Thymeleaf, Tailwind CSS och PostGIS.</p>
-        <p class="mt-6"><a th:href="@{/karta}" class="btn btn-primary inline-flex items-center gap-2">Till kartan</a></p>
+        <h2>Vilka är vi?</h2>
+        <p>Grupp E – ett skolprojekt byggt med Spring Boot, Thymeleaf, PostGIS, S3 och Spring AI (Gemini).</p>
+        <p class="mt-6"><a th:href="@{/karta}" class="btn btn-primary">Till kartan</a></p>
     </article>
 </main>
 

@@ -73,7 +73,7 @@ class InloggningTest {
 
     @Test
     void statiskaFilerArOppnaUtanInloggning() throws Exception {
-        mockMvc.perform(get("/css/output.css")).andExpect(status().isOk());
+        mockMvc.perform(get("/css/app.css")).andExpect(status().isOk());
         mockMvc.perform(get("/js/karta.js")).andExpect(status().isOk());
     }
 

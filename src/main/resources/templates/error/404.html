@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="sv" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Sidan finns inte – FiskeExperten')}"></head>
-<body class="flex min-h-screen items-center justify-center p-4">
-<div class="center-page__box max-w-[28rem] text-center">
-    <h1 class="big-number text-6xl font-bold font-display">404</h1>
-    <h2 class="mt-4 text-xl font-bold">Sidan hittades inte</h2>
-    <p class="small mt-1 muted text-sm">Sidan du letar efter finns inte eller har flyttats.</p>
-    <a th:href="@{/karta}" class="btn btn-primary inline-flex items-center gap-2 mt-6">Till kartan</a>
-</div>
+<body>
+<main class="center-page">
+    <div class="center-page__box">
+        <h1 class="big-number">404</h1>
+        <h2 class="mt-4">Sidan hittades inte</h2>
+        <p class="small muted mt-1">Sidan du letar efter finns inte eller har flyttats.</p>
+        <a th:href="@{/karta}" class="btn btn-primary mt-6">Till kartan</a>
+    </div>
+</main>
 </body>
 </html>

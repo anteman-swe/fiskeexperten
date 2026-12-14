@@ -16,13 +16,13 @@
 
   /** Lägre zoom än så här ger för stort område (servern nekar då). */
   const MIN_ZOOM = 8;
-  const FARG = '#64748b'; // grå, så att de skiljer sig från de egna, färgade nålarna
+  // Nålarna är grå (se .fisk-marker--andra i app.css), så att de skiljer sig från de egna, färgade
 
-  const FISK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-xl w-12 h-12"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>';
+  const FISK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-xl"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>';
 
   const ikon = L.divIcon({
     className: 'fisk-marker fisk-marker--andra',
-    html: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + FARG + '" fill-opacity="0.25" stroke="' + FARG + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+    html: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
     iconSize: [32, 32],
     iconAnchor: [16, 32],
     popupAnchor: [0, -30]
@@ -36,22 +36,22 @@
   }
 
   function rad(etikett, varde) {
-    return '<tr><th class="pr-3 text-left font-medium">' + etikett + '</th><td>' + esc(varde) + '</td></tr>';
+    return '<tr><th>' + etikett + '</th><td>' + esc(varde) + '</td></tr>';
   }
 
   /** All info om fångsten: bild, art, datum, vikt, längd och plats. */
   function popupHtml(f) {
     const bild = f.bildUrl
-        ? '<div class="fisk-bild popup-bild h-36 overflow-hidden rounded-lg"><img class="fisk-foto w-full h-full object-cover" src="' + esc(f.bildUrl) + '" alt="' + esc(f.art) + '"></div>'
-        : '<div class="fisk-bild popup-bild grad-3 h-36 flex items-center justify-center rounded-lg text-lake-foreground">' + FISK_SVG + '</div>';
+        ? '<div class="fisk-bild popup-bild"><img class="fisk-foto" src="' + esc(f.bildUrl) + '" alt="' + esc(f.art) + '"></div>'
+        : '<div class="fisk-bild popup-bild grad-3">' + FISK_SVG + '</div>';
     const vikt = f.viktKg == null ? '–' : String(f.viktKg).replace('.', ',') + ' kg';
     const langd = f.langdCm == null ? '–' : f.langdCm + ' cm';
     const position = Number(f.lat).toFixed(4) + ', ' + Number(f.lng).toFixed(4);
     return bild +
-        '<div class="popup-body mt-2">' +
-        '<h3 class="text-lg font-bold">' + esc(f.art) + '</h3>' +
-        '<p class="text-xs text-muted-foreground">Fångad av en annan fiskare</p>' +
-        '<table class="text-sm mt-2">' +
+        '<div class="popup-body">' +
+        '<h3>' + esc(f.art) + '</h3>' +
+        '<p class="small muted">Fångad av en annan fiskare</p>' +
+        '<table class="popup-tabell">' +
         rad('Datum', f.datumText) +
         rad('Vikt', vikt) +
         rad('Längd', langd) +
