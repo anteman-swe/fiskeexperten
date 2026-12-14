@@ -11,7 +11,7 @@
     <div id="karta" th:data-vald="${vald}"></div>
 
     <!-- Andras fångster (andras-fangster.js hämtar dem från data-url när man zoomar in) -->
-    <p id="andra-info" class="andra-info" th:data-url="@{/api/delade-fangster}" role="status">
+    <p id="andra-info" class="andra-info" th:data-url="@{/api/andras-fangster}" role="status">
         <span class="andra-info__prick" aria-hidden="true"></span>
         <span id="andra-info-text">Zooma in för att se andras fångster i närheten</span>
     </p>
@@ -71,7 +71,6 @@
                     <svg th:replace="~{fragments/icons :: mapPin('icon icon-xs')}"></svg>
                     <span th:text="${f.plats}">Mälaren, Västerås</span>
                 </p>
-                <p th:if="${f.delad}" class="delad-markering">Delas anonymt med andra</p>
                 <!-- Redigera / radera (klick här ska inte öppna kartan, se karta.js) -->
                 <div class="card-actions" data-ingen-karta>
                     <a th:href="@{/karta(redigera=${f.id})}" class="icon-btn" title="Redigera" aria-label="Redigera">
@@ -163,16 +162,6 @@
                 <p class="error" th:if="${#fields.hasErrors('lat') or #fields.hasErrors('lng')}">
                     Klicka på kartan för att välja position
                 </p>
-            </div>
-
-            <div class="field">
-                <label class="kryssruta">
-                    <input type="checkbox" th:field="*{delad}">
-                    <span>
-                        Visa fångsten anonymt för andra på kartan
-                        <span class="small muted kryssruta__hjalp">Andra ser art, bild, vikt, längd, datum och plats – men inte vem du är.</span>
-                    </span>
-                </label>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block mt-6"

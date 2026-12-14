@@ -61,23 +61,13 @@ public class Fangst {
     @Column(name = "bild_nyckel")
     private String bildNyckel;
 
-    /** true = visas anonymt för andra användare på kartan (utan ägarens namn). */
-    @Column(nullable = false)
-    private boolean delad;
-
     /** Krävs av JPA. */
     protected Fangst() {
     }
 
-    /** id är null för en ny fångst – databasen delar ut det. Fångsten delas inte med andra. */
+    /** id är null för en ny fångst – databasen delar ut det. */
     public Fangst(Long id, Long agareId, String art, Double viktKg, Integer langdCm, String plats,
                   LocalDate datum, double lat, double lng, String bildNyckel) {
-        this(id, agareId, art, viktKg, langdCm, plats, datum, lat, lng, bildNyckel, false);
-    }
-
-    /** Som ovan, men delad = true visar fångsten anonymt för andra på kartan. */
-    public Fangst(Long id, Long agareId, String art, Double viktKg, Integer langdCm, String plats,
-                  LocalDate datum, double lat, double lng, String bildNyckel, boolean delad) {
         this.id = id;
         this.agareId = agareId;
         this.art = art;
@@ -87,7 +77,6 @@ public class Fangst {
         this.datum = datum;
         this.punkt = GEOMETRI.createPoint(new Coordinate(lng, lat)); // x = longitud, y = latitud
         this.bildNyckel = bildNyckel;
-        this.delad = delad;
     }
 
     public Long getId() { return id; }
@@ -100,7 +89,6 @@ public class Fangst {
     public double getLat() { return punkt.getY(); }
     public double getLng() { return punkt.getX(); }
     public String getBildNyckel() { return bildNyckel; }
-    public boolean isDelad() { return delad; }
 
     // ---- Hjälpmetoder för visning i Thymeleaf ----
 

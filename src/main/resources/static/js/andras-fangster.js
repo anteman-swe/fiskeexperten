@@ -1,7 +1,7 @@
 /*
  * FiskeExperten – andras fångster i närheten
- * - Hämtar andra användares delade fångster inom det område som syns på kartan
- *   (/api/delade-fangster) när man har zoomat in tillräckligt.
+ * - Hämtar andra användares fångster inom det område som syns på kartan
+ *   (/api/andras-fangster) när man har zoomat in tillräckligt.
  * - Visar dem som grå nålar. Klick på en nål visar datum, bild, vikt, längd och plats.
  * - Fångsterna är anonyma: servern skickar aldrig vem som fångade dem.
  * Kräver att karta.js har körts först (window.fiskeKarta).

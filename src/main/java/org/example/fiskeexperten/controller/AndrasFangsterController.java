@@ -16,17 +16,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Andras fångster i närheten, anonymt. Kräver inloggning (SecurityConfig) men visar bara
- * fångster som ägaren har valt att dela, och aldrig vem ägaren är.
+ * Andras fångster i närheten. Kräver inloggning (SecurityConfig) och visar aldrig vem som fångade dem.
  */
 @RestController
-public class DeladeFangsterController {
+public class AndrasFangsterController {
 
     private final FangstService fangstService;
     private final AnvandarService anvandarService;
     private final BildLagring bildLagring;
 
-    public DeladeFangsterController(FangstService fangstService, AnvandarService anvandarService,
+    public AndrasFangsterController(FangstService fangstService, AnvandarService anvandarService,
                                     BildLagring bildLagring) {
         this.fangstService = fangstService;
         this.anvandarService = anvandarService;
@@ -34,23 +33,23 @@ public class DeladeFangsterController {
     }
 
     /**
-     * Delade fångster inom det område som syns på kartan.
-     * Exempel: GET /api/delade-fangster?syd=59.1&vast=15.9&nord=59.9&ost=17.2
+     * Andras fångster inom det område som syns på kartan.
+     * Exempel: GET /api/andras-fangster?syd=59.1&vast=15.9&nord=59.9&ost=17.2
      */
-    @GetMapping("/api/delade-fangster")
-    public List<DeladFangstSvar> inom(@RequestParam double syd, @RequestParam double vast,
+    @GetMapping("/api/andras-fangster")
+    public List<AndrasFangstSvar> inom(@RequestParam double syd, @RequestParam double vast,
                                       @RequestParam double nord, @RequestParam double ost,
                                       Principal principal) {
         Long jag = anvandarService.idFor(principal.getName());
-        return fangstService.deladeInom(jag, syd, vast, nord, ost).stream()
-                .map(DeladFangstSvar::fran)
+        return fangstService.andrasInom(jag, syd, vast, nord, ost).stream()
+                .map(AndrasFangstSvar::fran)
                 .toList();
     }
 
-    /** Bilden till en delad fångst. 404 om fångsten inte finns, inte är delad eller saknar bild. */
-    @GetMapping("/delade-fangster/{id}/bild")
+    /** Bilden till en fångst på kartan. 404 om fångsten inte finns eller saknar bild. */
+    @GetMapping("/andras-fangster/{id}/bild")
     public ResponseEntity<byte[]> bild(@PathVariable Long id) {
-        return BildSvar.skicka(bildLagring, fangstService.hittaDelad(id).map(Fangst::getBildNyckel));
+        return BildSvar.skicka(bildLagring, fangstService.hittaForKartan(id).map(Fangst::getBildNyckel));
     }
 
     /** För stort eller ogiltigt område → 400 med ett meddelande som kartan kan visa. */

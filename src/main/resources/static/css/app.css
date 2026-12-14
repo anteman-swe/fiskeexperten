@@ -389,14 +389,6 @@ img { max-width: 100%; display: block; }
 .popup-tabell th { padding: .125rem .75rem .125rem 0; text-align: left; font-weight: 600; vertical-align: top; }
 .popup-tabell td { padding: .125rem 0; }
 
-/* ----- Fångstkort som delas ----- */
-.delad-markering { margin-top: .5rem; font-size: .75rem; color: var(--muted-foreground); }
-
-/* ----- Kryssruta i formuläret ----- */
-.kryssruta { display: flex; align-items: flex-start; gap: .5rem; font-size: .875rem; cursor: pointer; }
-.field .kryssruta input { width: auto; margin: .25rem 0 0; padding: 0; accent-color: var(--primary); }
-.kryssruta__hjalp { display: block; margin-top: .125rem; }
-
 /* ----- Artförslag ----- */
 #artforslag-status:empty { display: none; }
 @media (max-width: 639px) {
