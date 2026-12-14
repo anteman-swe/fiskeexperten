@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+/* Var Tailwind ska leta efter klasser (sökvägar räknas från den här filen).
+   Utan dessa beror resultatet på vilken mapp bygget körs från, och output.css blir nästan tom. */
+@source "../../templates";
+@source "../js";
+
+/* Standardstorlek för ikoner. Ligger i components så att t.ex. "w-5 h-5" på ikonen vinner. */
+@layer components {
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+  }
+}
+
 @theme {
   --color-primary: oklch(0.5 0.07 170);
   --color-primary-foreground: oklch(0.98 0.01 85);
