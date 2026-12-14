@@ -15,7 +15,7 @@ import java.util.Set;
  *
  * Bilden kodas inte om: bara metadata-delarna plockas bort, så kvaliteten blir densamma.
  * För JPEG behålls bara bildens rotation (annars hamnar mobilbilder på sidan).
- * HEIC/HEIF går inte att rensa säkert här och nekas därför.
+ * Bara JPEG och PNG tas emot (det mobiler och webbläsare laddar upp); andra format nekas.
  */
 public final class BildRensare {
 
@@ -30,16 +30,12 @@ public final class BildRensare {
      * Rensar bilden. Kastar IllegalArgumentException om formatet inte stöds eller filen är trasig.
      */
     public static RensadBild rensa(byte[] data) {
-        String typ = BildTyp.identifiera(data)
-                .orElseThrow(() -> new IllegalArgumentException("Filen måste vara en bild (jpg, png, webp eller gif)"));
+        String typ = BildTyp.identifiera(data).orElse("");
         try {
             return switch (typ) {
                 case "image/jpeg" -> new RensadBild(rensaJpeg(data), typ);
                 case "image/png" -> new RensadBild(rensaPng(data), typ);
-                case "image/webp" -> new RensadBild(rensaWebp(data), typ);
-                case "image/gif" -> new RensadBild(rensaGif(data), typ);
-                default -> throw new IllegalArgumentException(
-                        "HEIC-bilder stöds inte – välj en JPG- eller PNG-bild");
+                default -> throw new IllegalArgumentException("Filen måste vara en JPG- eller PNG-bild");
             };
         } catch (IndexOutOfBoundsException e) {
             throw new IllegalArgumentException("Bilden verkar vara trasig", e);
@@ -206,89 +202,6 @@ public final class BildRensare {
             }
         }
         throw new IllegalArgumentException("Bilden verkar vara trasig");
-    }
-
-    // ---------------------------------------------------------------- WebP
-
-    /** WebP är en RIFF-fil med bitar. EXIF och XMP kastas, och flaggorna för dem nollas i VP8X. */
-    private static byte[] rensaWebp(byte[] in) {
-        ByteArrayOutputStream ut = new ByteArrayOutputStream(in.length);
-        ut.write(in, 0, 12); // "RIFF" + storlek (rättas nedan) + "WEBP"
-        int i = 12;
-        while (i + 8 <= in.length) {
-            String typ = new String(in, i, 4, StandardCharsets.US_ASCII);
-            int langd = ByteBuffer.wrap(in, i + 4, 4).order(ByteOrder.LITTLE_ENDIAN).getInt();
-            int slut = i + 8 + langd + (langd & 1); // udda längd har en utfyllnadsbyte
-            if (langd < 0 || slut > in.length) {
-                throw new IllegalArgumentException("Bilden verkar vara trasig");
-            }
-            if (typ.equals("VP8X")) {
-                byte[] bit = java.util.Arrays.copyOfRange(in, i, slut);
-                bit[8] &= (byte) ~0x0C; // nolla EXIF- (0x08) och XMP-flaggan (0x04)
-                ut.write(bit, 0, bit.length);
-            } else if (!typ.equals("EXIF") && !typ.equals("XMP ")) {
-                ut.write(in, i, slut - i);
-            }
-            i = slut;
-        }
-        byte[] resultat = ut.toByteArray();
-        ByteBuffer.wrap(resultat, 4, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(resultat.length - 8);
-        return resultat;
-    }
-
-    // ---------------------------------------------------------------- GIF
-
-    /**
-     * GIF kan ha kommentarer och "application extensions" (t.ex. XMP). Bara NETSCAPE2.0 behålls,
-     * eftersom den styr att animationer upprepas.
-     */
-    private static byte[] rensaGif(byte[] in) {
-        ByteArrayOutputStream ut = new ByteArrayOutputStream(in.length);
-        int i = 13; // huvud (6) + skärmbeskrivning (7)
-        int flaggor = in[10] & 0xFF;
-        if ((flaggor & 0x80) != 0) {
-            i += 3 * (1 << ((flaggor & 0x07) + 1)); // global färgtabell
-        }
-        ut.write(in, 0, i);
-        while (i < in.length) {
-            int block = in[i] & 0xFF;
-            if (block == 0x3B) { // slut
-                ut.write(0x3B);
-                return ut.toByteArray();
-            }
-            int start = i;
-            if (block == 0x21) { // tillägg
-                int etikett = in[i + 1] & 0xFF;
-                i = hoppaUnderblock(in, i + 2);
-                boolean behall = etikett == 0xF9 || etikett == 0x01 // grafikstyrning, text i bilden
-                        || (etikett == 0xFF && startarMed(in, start + 3, "NETSCAPE2.0"));
-                if (behall) {
-                    ut.write(in, start, i - start);
-                }
-            } else if (block == 0x2C) { // en bild
-                int lokal = in[i + 9] & 0xFF;
-                i += 10;
-                if ((lokal & 0x80) != 0) {
-                    i += 3 * (1 << ((lokal & 0x07) + 1));
-                }
-                i = hoppaUnderblock(in, i + 1); // LZW-storlek + data
-                ut.write(in, start, i - start);
-            } else {
-                throw new IllegalArgumentException("Bilden verkar vara trasig");
-            }
-        }
-        throw new IllegalArgumentException("Bilden verkar vara trasig");
-    }
-
-    /** Hoppar över en följd av underblock (storlek + data) som slutar med ett block av storlek 0. */
-    private static int hoppaUnderblock(byte[] in, int i) {
-        while (true) {
-            int storlek = in[i] & 0xFF;
-            i += 1 + storlek;
-            if (storlek == 0) {
-                return i;
-            }
-        }
     }
 
     private static boolean startarMed(byte[] b, int fran, String text) {

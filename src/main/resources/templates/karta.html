@@ -107,7 +107,7 @@
                      th:src="${redigerad != null and redigerad.harBild} ? @{/fangster/{id}/bild(id=${redigerad.id},v=${redigerad.bildNyckel})}">
                 <svg th:replace="~{fragments/icons :: upload('icon')}"></svg>
                 <span class="small" th:text="${redigerad != null and redigerad.harBild} ? 'Klicka för att byta bild' : 'Dra hit en bild eller klicka'">Dra hit en bild eller klicka</span>
-                <input type="file" id="bild" name="bild" accept="image/*">
+                <input type="file" id="bild" name="bild" accept="image/jpeg,image/png">
             </label>
             <p class="error" th:if="${#fields.hasErrors('bild')}" th:errors="*{bild}"></p>
 
