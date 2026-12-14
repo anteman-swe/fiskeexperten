@@ -66,8 +66,26 @@ docker compose up --build -d
 Docker Compose läser miljövariablerna från `.env` och skickar
 dem vidare till Spring Boot-containern.
 
-Om du ändrar API-nyckeln medan applikationen körs, återskapa
-appcontainern med:
+Om du ändrar API-nyckeln i `.env` medan applikationen körs,
+kontrollera att ingen gammal API-nyckel finns kvar som
+miljövariabel i terminalen. Miljövariabler i terminalen har
+företräde framför värden i `.env`.
+
+Ta vid behov bort den gamla miljövariabeln.
+
+**Windows (PowerShell)**
+
+```powershell
+Remove-Item Env:GEMINI_API_KEY -ErrorAction SilentlyContinue
+```
+
+**macOS/Linux (Bash)**
+
+```bash
+unset GEMINI_API_KEY
+```
+
+Återskapa sedan appcontainern.
 
 ```bash
 docker compose up -d --force-recreate app
