@@ -10,6 +10,13 @@
     <!-- Leaflet ritar kartan här. data-vald = fångst som ska öppnas direkt (t.ex. efter att man sparat) -->
     <div id="karta" th:data-vald="${vald}" class="absolute inset-0 bg-water z-0"></div>
 
+    <!-- Andras fångster (andras-fangster.js hämtar dem från data-url när man zoomar in) -->
+    <p id="andra-info" th:data-url="@{/api/delade-fangster}" role="status"
+       class="absolute left-3 bottom-6 z-[1000] flex items-center gap-2 px-3 py-2 rounded-full bg-card text-sm shadow-soft">
+        <span class="inline-block w-3 h-3 rounded-full bg-[#64748b]" aria-hidden="true"></span>
+        <span id="andra-info-text">Zooma in för att se andras fångster i närheten</span>
+    </p>
+
     <button type="button" class="fab absolute right-6 bottom-6 z-[1000] flex items-center gap-2 px-5 py-3 rounded-full bg-accent text-accent-foreground font-semibold shadow-soft hover:scale-105 transition-transform" data-oppna-form>
         <svg th:replace="~{fragments/icons :: plus('icon w-5 h-5')}"></svg> Ny fångst
     </button>
@@ -65,6 +72,7 @@
                     <svg th:replace="~{fragments/icons :: mapPin('icon w-3 h-3')}"></svg>
                     <span th:text="${f.plats}">Mälaren, Västerås</span>
                 </p>
+                <p th:if="${f.delad}" class="mt-2 text-xs text-muted-foreground">Delas anonymt med andra</p>
                 <!-- Redigera / radera (klick här ska inte öppna kartan, se karta.js) -->
                 <div class="card-actions flex justify-end gap-1 mt-3 pt-3 border-t border-border">
                     <a th:href="@{/karta(redigera=${f.id})}" class="icon-btn inline-flex p-1 rounded hover:bg-muted" title="Redigera" aria-label="Redigera">
@@ -158,6 +166,16 @@
                 </p>
             </div>
 
+            <div class="field mt-4">
+                <label class="flex items-start gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" th:field="*{delad}" class="mt-1">
+                    <span>
+                        Visa fångsten anonymt för andra på kartan
+                        <span class="block text-muted-foreground">Andra ser art, bild, vikt, längd, datum och plats – men inte vem du är.</span>
+                    </span>
+                </label>
+            </div>
+
             <button type="submit" class="btn btn-primary w-full mt-6"
                     th:text="${fangstForm.redigerar} ? 'Spara ändringar' : 'Spara fångst'">Spara fångst</button>
         </form>
@@ -166,6 +184,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script th:src="@{/js/karta.js}"></script>
+<script th:src="@{/js/andras-fangster.js}"></script>
 <script th:src="@{/js/artforslag.js}"></script>
 </body>
 </html>

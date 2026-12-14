@@ -24,8 +24,10 @@ export DB_PASSWORD=byt_till_ett_starkt_losenord
 - `spring.docker.compose.enabled=false`, så PostGIS och Floci startas med kommandot ovan.
   Vill du köra hela appen i Docker: `docker compose up -d` (då körs appen i containern `app`).
 - PostGIS nås på port **15432** på datorn (inte 5432), så att den inte krockar med en lokalt installerad PostgreSQL.
-- Profilen `dev` lägger in ett demokonto: **demo@fiskeexperten.se / demo1234** med fyra exempelfångster.
-  Utan profilen skapar du ett konto på `/registrera`.
+- Demokonton: sätt miljövariablerna `FISKEEXPERTEN_DEMO_EMAIL=demo@fiskeexperten.se` och
+  `FISKEEXPERTEN_DEMO_LOSENORD=demo1234` (t.ex. under Environment variables i IntelliJ). Då skapas
+  **demo@fiskeexperten.se** med fyra exempelfångster och **granne@fiskeexperten.se** (samma lösenord) med
+  delade fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
 - Öppna http://localhost:8080
 
 
@@ -117,6 +119,18 @@ till Google Gemini för analys.
 - `.env` är exkluderad från Git och Dockers byggkontext.
 - `.env.example` innehåller endast en konfigurationsmall.
 
+## Andras fångster på kartan
+
+När man registrerar en fångst är rutan **Visa fångsten anonymt för andra på kartan** ikryssad.
+Zoomar man in på kartan (zoomnivå 8 eller mer) visas andras delade fångster i området som grå nålar.
+Klick på en nål visar art, bild, datum, vikt, längd, plats och position – men aldrig vem som fångade den.
+
+- `GET /api/delade-fangster?syd=&vast=&nord=&ost=` – delade fångster inom rutan (högst 10° × 20°, högst 200 st)
+- `GET /delade-fangster/{id}/bild` – bilden till en delad fångst
+- Fångster som fanns innan funktionen kom delas inte förrän ägaren kryssar i rutan.
+
+Testa: logga in som demo@fiskeexperten.se och zooma in över Mälaren – där ligger grannens fångster.
+
 ## Teknikstack
 
 | Komponent | Teknik |
@@ -203,5 +217,5 @@ i `application.properties` i projektets rot (den har företräde). Docker Compos
 
 ```sh
 ./mvnw test                                # Java-tester (startar PostGIS och Floci i Docker via Testcontainers)
-node --test "src/test/js/**/*.test.js"     # tester för karta.js
+node --test "src/test/js/**/*.test.js"     # tester för karta.js och andras-fangster.js
 ```
