@@ -189,7 +189,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>se.fiskeexperten.FiskeexpertenApplication</mainClass>
+                    <mainClass>org.example.fiskeexperten.FiskeexpertenApplication</mainClass>
                 </configuration>
             </plugin>
             <plugin>
