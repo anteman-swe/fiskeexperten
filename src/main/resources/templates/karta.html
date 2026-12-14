@@ -6,46 +6,45 @@
 <header th:replace="~{fragments/layout :: header('karta')}"></header>
 
 <!-- ===== Karta ===== -->
-<section class="map-section relative h-[60vh] bg-land isolation-isolate">
+<section class="map-section">
     <!-- Leaflet ritar kartan här. data-vald = fångst som ska öppnas direkt (t.ex. efter att man sparat) -->
-    <div id="karta" th:data-vald="${vald}" class="absolute inset-0 bg-water z-0"></div>
+    <div id="karta" th:data-vald="${vald}"></div>
 
     <!-- Andras fångster (andras-fangster.js hämtar dem från data-url när man zoomar in) -->
-    <p id="andra-info" th:data-url="@{/api/delade-fangster}" role="status"
-       class="absolute left-3 bottom-6 z-[1000] flex items-center gap-2 px-3 py-2 rounded-full bg-card text-sm shadow-soft">
-        <span class="inline-block w-3 h-3 rounded-full bg-[#64748b]" aria-hidden="true"></span>
+    <p id="andra-info" class="andra-info" th:data-url="@{/api/delade-fangster}" role="status">
+        <span class="andra-info__prick" aria-hidden="true"></span>
         <span id="andra-info-text">Zooma in för att se andras fångster i närheten</span>
     </p>
 
-    <button type="button" class="fab absolute right-6 bottom-6 z-[1000] flex items-center gap-2 px-5 py-3 rounded-full bg-accent text-accent-foreground font-semibold shadow-soft hover:scale-105 transition-transform" data-oppna-form>
-        <svg th:replace="~{fragments/icons :: plus('icon w-5 h-5')}"></svg> Ny fångst
+    <button type="button" class="fab" data-oppna-form>
+        <svg th:replace="~{fragments/icons :: plus('icon')}"></svg> Ny fångst
     </button>
 </section>
 
 <!-- Meddelande efter att en fångst sparats -->
-<output class="toast fixed left-1/2 bottom-6 z-50 -translate-x-1/2 px-5 py-3 rounded-full bg-lake text-lake-foreground font-semibold shadow-soft" th:if="${meddelande}" th:text="${meddelande}">Sparad!</output>
+<div class="toast" th:if="${meddelande}" th:text="${meddelande}" role="status">Sparad!</div>
 
 <!-- ===== Lista med fångster ===== -->
-<section class="container max-w-[72rem] mx-auto p-6" id="fangster">
-    <div class="list-head flex flex-wrap items-end justify-between gap-4">
+<section class="container" id="fangster">
+    <div class="list-head">
         <div>
-            <h2 class="text-3xl font-bold">Alla fångster</h2>
-            <p class="muted text-sm" th:text="${#lists.size(fangster)} + ' registrerade'">4 registrerade</p>
+            <h2>Alla fångster</h2>
+            <p class="muted" th:text="${#lists.size(fangster)} + ' registrerade'">4 registrerade</p>
         </div>
-        <form class="search flex items-center gap-2 px-3 py-1 border border-input rounded-xl bg-card" th:action="@{/karta}" method="get" role="search">
-            <svg th:replace="~{fragments/icons :: search('icon w-4 h-4 muted')}"></svg>
-            <input type="search" name="q" th:value="${q}" placeholder="Sök art eller plats" aria-label="Sök art eller plats" class="w-full px-0 py-[0.5rem] bg-transparent border-0 outline-0">
+        <form class="search" th:action="@{/karta}" method="get" role="search">
+            <svg th:replace="~{fragments/icons :: search('icon icon-sm muted')}"></svg>
+            <input type="search" name="q" th:value="${q}" placeholder="Sök art eller plats" aria-label="Sök art eller plats">
         </form>
     </div>
 
-    <p class="empty muted mt-6" th:if="${#lists.isEmpty(fangster)}">
+    <p class="empty muted" th:if="${#lists.isEmpty(fangster)}">
         Inga fångster hittades<span th:if="${not #strings.isEmpty(q)}" th:text="| för ”${q}”|"></span>.
-        <a th:href="@{/karta}" class="link text-primary font-semibold">Visa alla</a>
+        <a th:href="@{/karta}" class="link">Visa alla</a>
     </p>
 
-    <div class="catch-grid grid gap-5 mt-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="catch-grid">
         <!-- Klick på ett kort öppnar fångsten på kartan (karta.js läser data-attributen) -->
-        <article class="catch-card overflow-hidden cursor-pointer bg-card rounded-2xl shadow-soft transition-transform hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:ring-ring" th:each="f : ${fangster}"
+        <article class="catch-card" tabindex="0" data-fangst th:each="f : ${fangster}"
                  th:data-id="${f.id}"
                  th:data-art="${f.art}"
                  th:data-matt="${f.matt}"
@@ -55,33 +54,33 @@
                  th:data-lat="${f.lat}"
                  th:data-lng="${f.lng}"
                  th:data-bild="${f.harBild} ? @{/fangster/{id}/bild(id=${f.id},v=${f.bildNyckel})}">
-            <div class="fisk-bild flex items-center justify-center h-36 text-lake-foreground" th:classappend="${f.harBild} ? '' : ${f.stil}">
-                <img th:if="${f.harBild}" class="fisk-foto w-full h-full object-cover" alt=""
+            <div class="fisk-bild catch-card__bild" th:classappend="${f.harBild} ? '' : ${f.stil}">
+                <img th:if="${f.harBild}" class="fisk-foto" alt=""
                      th:src="@{/fangster/{id}/bild(id=${f.id},v=${f.bildNyckel})}" th:alt="${f.art}">
                 <th:block th:unless="${f.harBild}">
-                    <svg th:replace="~{fragments/icons :: fish('icon icon-2xl w-[3.5rem] h-[3.5rem]')}"></svg>
+                    <svg th:replace="~{fragments/icons :: fish('icon icon-2xl')}"></svg>
                 </th:block>
             </div>
-            <div class="catch-card__body p-4">
-                <div class="row-between flex items-baseline justify-between gap-2">
-                    <h3 th:text="${f.art}" class="text-lg font-bold">Gädda</h3>
-                    <span class="small muted text-sm" th:text="${f.datumText}">12 nov</span>
+            <div class="catch-card__body">
+                <div class="row-between">
+                    <h3 th:text="${f.art}">Gädda</h3>
+                    <span class="small muted" th:text="${f.datumText}">12 nov</span>
                 </div>
-                <p class="small mt-1 text-sm" th:text="${f.matt}">4,2 kg · 82 cm</p>
-                <p class="plats flex items-center gap-2 small text-muted-foreground mt-2">
-                    <svg th:replace="~{fragments/icons :: mapPin('icon w-3 h-3')}"></svg>
+                <p class="small mt-1" th:text="${f.matt}">4,2 kg · 82 cm</p>
+                <p class="plats small muted">
+                    <svg th:replace="~{fragments/icons :: mapPin('icon icon-xs')}"></svg>
                     <span th:text="${f.plats}">Mälaren, Västerås</span>
                 </p>
-                <p th:if="${f.delad}" class="mt-2 text-xs text-muted-foreground">Delas anonymt med andra</p>
+                <p th:if="${f.delad}" class="delad-markering">Delas anonymt med andra</p>
                 <!-- Redigera / radera (klick här ska inte öppna kartan, se karta.js) -->
-                <div class="card-actions flex justify-end gap-1 mt-3 pt-3 border-t border-border">
-                    <a th:href="@{/karta(redigera=${f.id})}" class="icon-btn inline-flex p-1 rounded hover:bg-muted" title="Redigera" aria-label="Redigera">
-                        <svg th:replace="~{fragments/icons :: pencil('icon w-4 h-4')}"></svg>
+                <div class="card-actions" data-ingen-karta>
+                    <a th:href="@{/karta(redigera=${f.id})}" class="icon-btn" title="Redigera" aria-label="Redigera">
+                        <svg th:replace="~{fragments/icons :: pencil('icon icon-sm')}"></svg>
                     </a>
                     <form th:action="@{/fangster/{id}/radera(id=${f.id})}" method="post" data-bekrafta-radera
-                          th:data-art="${f.art}" class="m-0">
-                        <button type="submit" class="icon-btn inline-flex p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 icon-btn--fara" title="Radera" aria-label="Radera">
-                            <svg th:replace="~{fragments/icons :: trash('icon w-4 h-4')}"></svg>
+                          th:data-art="${f.art}">
+                        <button type="submit" class="icon-btn icon-btn--fara" title="Radera" aria-label="Radera">
+                            <svg th:replace="~{fragments/icons :: trash('icon icon-sm')}"></svg>
                         </button>
                     </form>
                 </div>
@@ -91,92 +90,92 @@
 </section>
 
 <!-- ===== Panel: Registrera fångst ===== -->
-<div id="drawer" class="drawer fixed right-0 z-50 flex bg-transparent w-full md:w-[28rem] md:h-full md:inset-y-0 md:right-0 h-[60%] bottom-0 left-0 hidden" th:classappend="${formOppet} ? 'is-open'"
+<div id="drawer" class="drawer" th:classappend="${formOppet} ? 'is-open'"
      th:data-avbryt-url="${fangstForm.redigerar} ? @{/karta}">
-    <aside class="drawer__panel w-full md:max-w-[28rem] h-full overflow-y-auto p-6 bg-background shadow-soft animate-glid-in rounded-t-2xl md:rounded-none" role="dialog" aria-modal="true" aria-labelledby="drawer-titel">
-        <div class="drawer__head flex items-center justify-between">
-            <h2 id="drawer-titel" class="text-2xl font-bold" th:text="${fangstForm.redigerar} ? 'Redigera fångst' : 'Registrera fångst'">Registrera fångst</h2>
-            <button type="button" class="icon-btn inline-flex p-1 rounded hover:bg-muted" data-stang-form aria-label="Stäng">
-                <svg th:replace="~{fragments/icons :: x('icon w-5 h-5')}"></svg>
+    <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-titel">
+        <div class="drawer__head">
+            <h2 id="drawer-titel" th:text="${fangstForm.redigerar} ? 'Redigera fångst' : 'Registrera fångst'">Registrera fångst</h2>
+            <button type="button" class="icon-btn" data-stang-form aria-label="Stäng">
+                <svg th:replace="~{fragments/icons :: x('icon')}"></svg>
             </button>
         </div>
 
         <form th:action="${fangstForm.redigerar} ? @{/fangster/{id}(id=${fangstForm.id})} : @{/fangster}" th:object="${fangstForm}" method="post" enctype="multipart/form-data" novalidate>
 
             <!-- Bild: klicka eller dra hit -->
-            <label class="dropzone relative overflow-hidden flex flex-col items-center justify-center gap-2 h-40 mt-6 border-2 dashed border-primary/40 rounded-2xl bg-muted text-muted-foreground cursor-pointer" id="dropzone">
-                <img id="bild-preview" alt="Förhandsvisning av bilden" class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            <label class="dropzone" id="dropzone">
+                <img id="bild-preview" alt="Förhandsvisning av bilden"
                      th:src="${redigerad != null and redigerad.harBild} ? @{/fangster/{id}/bild(id=${redigerad.id},v=${redigerad.bildNyckel})}">
-                <svg th:replace="~{fragments/icons :: upload('icon w-5 h-5')}"></svg>
-                <span class="text-sm" th:text="${redigerad != null and redigerad.harBild} ? 'Klicka för att byta bild' : 'Dra hit en bild eller klicka'">Dra hit en bild eller klicka</span>
-                <input type="file" id="bild" name="bild" accept="image/*" class="absolute inset-0 z-10 opacity-0 cursor-pointer">
+                <svg th:replace="~{fragments/icons :: upload('icon')}"></svg>
+                <span class="small" th:text="${redigerad != null and redigerad.harBild} ? 'Klicka för att byta bild' : 'Dra hit en bild eller klicka'">Dra hit en bild eller klicka</span>
+                <input type="file" id="bild" name="bild" accept="image/*">
             </label>
-            <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('bild')}" th:errors="*{bild}"></p>
+            <p class="error" th:if="${#fields.hasErrors('bild')}" th:errors="*{bild}"></p>
 
-
-            <button type="button" id="foresla-art" class="btn btn-secondary w-full mt-3 text-sm px-4 py-2"
+            <!-- Artförslag med Gemini (artforslag.js) -->
+            <button type="button" id="foresla-art" class="btn btn-secondary btn-block mt-3"
                     th:data-url="@{/api/artforslag}"
                     th:attr="data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
-                <svg th:replace="~{fragments/icons :: sparkles('icon w-4 h-4 accent')}"></svg>
-                Föreslå art
+                <svg th:replace="~{fragments/icons :: sparkles('icon icon-sm accent')}"></svg> Föreslå art
             </button>
-            <p id="artforslag-status" role="status" class="mt-1 text-sm text-muted-foreground"></p>
+            <p id="artforslag-status" class="small muted mt-1" role="status" aria-live="polite"></p>
 
-            <div class="field mt-4">
-                <label for="art" class="label block text-sm font-medium">Art</label>
-                <input id="art" type="text" th:field="*{art}" th:errorclass="has-error" placeholder="t.ex. Gädda" class="w-full mt-1 px-3 py-2 border border-input rounded-xl bg-card outline-0 focus:border-ring">
-                <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('art')}" th:errors="*{art}"></p>
+            <div class="field">
+                <label for="art" class="label">Art</label>
+                <input type="text" th:field="*{art}" th:errorclass="has-error" placeholder="t.ex. Gädda">
+                <p class="error" th:if="${#fields.hasErrors('art')}" th:errors="*{art}"></p>
             </div>
 
-            <div class="field-row grid grid-cols-2 gap-3 mt-4">
+            <div class="field-row">
                 <div class="field">
-                    <label for="vikt" class="label block text-sm font-medium">Vikt (kg)</label>
-                    <input id="vikt" type="number" step="0.1" min="0" th:field="*{vikt}" th:errorclass="has-error" placeholder="4,2" class="w-full mt-1 px-3 py-2 border border-input rounded-xl bg-card outline-0 focus:border-ring">
-                    <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('vikt')}" th:errors="*{vikt}"></p>
+                    <label for="vikt" class="label">Vikt (kg)</label>
+                    <input type="number" step="0.1" min="0" th:field="*{vikt}" th:errorclass="has-error" placeholder="4,2">
+                    <p class="error" th:if="${#fields.hasErrors('vikt')}" th:errors="*{vikt}"></p>
                 </div>
                 <div class="field">
-                    <label for="langd" class="label block text-sm font-medium">Längd (cm)</label>
-                    <input id="langd" type="number" step="1" min="0" th:field="*{langd}" th:errorclass="has-error" placeholder="82" class="w-full mt-1 px-3 py-2 border border-input rounded-xl bg-card outline-0 focus:border-ring">
-                    <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('langd')}" th:errors="*{langd}"></p>
+                    <label for="langd" class="label">Längd (cm)</label>
+                    <input type="number" step="1" min="0" th:field="*{langd}" th:errorclass="has-error" placeholder="82">
+                    <p class="error" th:if="${#fields.hasErrors('langd')}" th:errors="*{langd}"></p>
                 </div>
             </div>
 
-            <div class="field mt-4">
-                <label for="datum" class="label block text-sm font-medium">Datum</label>
-                <input id="datum" type="date" th:field="*{datum}" th:errorclass="has-error" class="w-full mt-1 px-3 py-2 border border-input rounded-xl bg-card outline-0 focus:border-ring">
-                <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('datum')}" th:errors="*{datum}"></p>
+            <div class="field">
+                <label for="datum" class="label">Datum</label>
+                <input type="date" th:field="*{datum}" th:errorclass="has-error">
+                <p class="error" th:if="${#fields.hasErrors('datum')}" th:errors="*{datum}"></p>
             </div>
 
-            <div class="field mt-4">
-                <label for="plats" class="label block text-sm font-medium">Plats <span class="muted text-muted-foreground">(valfritt)</span></label>
-                <input id="plats" type="text" th:field="*{plats}" th:errorclass="has-error" placeholder="t.ex. Mälaren, Västerås" class="w-full mt-1 px-3 py-2 border border-input rounded-xl bg-card outline-0 focus:border-ring">
-                <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('plats')}" th:errors="*{plats}"></p>
+            <div class="field">
+                <label for="plats" class="label">Plats <span class="muted">(valfritt)</span></label>
+                <input type="text" th:field="*{plats}" th:errorclass="has-error" placeholder="t.ex. Mälaren, Västerås">
+                <p class="error" th:if="${#fields.hasErrors('plats')}" th:errors="*{plats}"></p>
             </div>
 
-            <div class="field mt-4">
-                <span class="label block text-sm font-medium">Position</span>
-                <p id="position-text" class="position-text flex items-center gap-2 mt-1.5 text-sm">
-                    <svg th:replace="~{fragments/icons :: mapPin('icon w-4 h-4 accent')}"></svg>
-                    <span id="position-varde">Klicka på den stora kartan ovanför för att välja position</span>
+            <div class="field">
+                <span class="label">Position</span>
+                <div id="position-karta" class="position-karta"></div>
+                <p id="position-text" class="position-text">
+                    <svg th:replace="~{fragments/icons :: mapPin('icon icon-sm accent')}"></svg>
+                    <span id="position-varde">Klicka på kartan för att välja position</span>
                 </p>
                 <input type="hidden" th:field="*{lat}">
                 <input type="hidden" th:field="*{lng}">
-                <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('lat') or #fields.hasErrors('lng')}">
+                <p class="error" th:if="${#fields.hasErrors('lat') or #fields.hasErrors('lng')}">
                     Klicka på kartan för att välja position
                 </p>
             </div>
 
-            <div class="field mt-4">
-                <label class="flex items-start gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" th:field="*{delad}" class="mt-1">
+            <div class="field">
+                <label class="kryssruta">
+                    <input type="checkbox" th:field="*{delad}">
                     <span>
                         Visa fångsten anonymt för andra på kartan
-                        <span class="block text-muted-foreground">Andra ser art, bild, vikt, längd, datum och plats – men inte vem du är.</span>
+                        <span class="small muted kryssruta__hjalp">Andra ser art, bild, vikt, längd, datum och plats – men inte vem du är.</span>
                     </span>
                 </label>
             </div>
 
-            <button type="submit" class="btn btn-primary w-full mt-6"
+            <button type="submit" class="btn btn-primary btn-block mt-6"
                     th:text="${fangstForm.redigerar} ? 'Spara ändringar' : 'Spara fångst'">Spara fångst</button>
         </form>
     </aside>

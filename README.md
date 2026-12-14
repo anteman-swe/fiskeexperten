@@ -2,7 +2,7 @@
 
 Fångstdagbok på kartan med AI-analys av fiskebilder. Detta repo kombinerar funktionaliteten från
 **min-fangstdagbok** (inloggning, fångstdagbok med karta, CRUD för fångster, PostGIS-positioner)
-med techstacken från **anteman-fiskexperten** (Thymeleaf + Tailwind CSS, Spring Security +
+med techstacken från **anteman-fiskexperten** (Thymeleaf, Spring Security +
 OAuth2 Client, Session JDBC, Lombok, Docker Compose med PostGIS). *OBS: Byggt och testat med Java 25
 på detta system (anteman anger Java 27).*
 
@@ -58,7 +58,7 @@ Testa: logga in som demo@fiskeexperten.se och zooma in över Mälaren – där l
 |-----------|--------|
 | Språk | Java 25 (anteman anger 27) |
 | Ramverk | Spring Boot 4.2.0 |
-| Mallmotor | Thymeleaf + Tailwind CSS |
+| Mallmotor | Thymeleaf + vanlig CSS (`static/css/app.css`, designen från Lovable-prototypen) |
 | Säkerhet | Spring Security + OAuth2 Client, Session JDBC |
 | Databas | PostgreSQL + PostGIS (via Docker Compose) |
 | ORM | Spring Data JPA + Hibernate Spatial |
@@ -80,7 +80,7 @@ src/main/java/org/example/fiskeexperten/
 
 src/main/resources/
 ├── templates/        ← Thymeleaf-mallar
-├── static/css/       ← Tailwind-indata och kompilerad CSS
+├── static/css/       ← app.css (all styling, inget byggsteg)
 ├── static/js/        ← Leaflet-kartan och panel-logik
 └── db/migration/     ← Flyway SQL-migreringar
 ```
