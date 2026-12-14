@@ -10,11 +10,9 @@ import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
-import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
@@ -41,7 +39,6 @@ public class S3BildLagring implements BildLagring {
     private final S3Client s3;
     private final S3Presigner presigner;
     private final S3Egenskaper egenskaper;
-    private volatile boolean bucketKlar;
 
     public S3BildLagring(S3Client s3, S3Presigner presigner, S3Egenskaper egenskaper) {
         this.s3 = s3;
@@ -51,7 +48,6 @@ public class S3BildLagring implements BildLagring {
 
     @Override
     public String spara(byte[] data, String contentType) {
-        skapaBucketOmDenSaknas();
         String nyckel = MAPP + UUID.randomUUID();
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(egenskaper.bucket())
@@ -59,7 +55,14 @@ public class S3BildLagring implements BildLagring {
                 .contentType(contentType)
                 .contentLength((long) data.length)
                 .build();
-        s3.putObject(request, RequestBody.fromBytes(data));
+        try {
+            s3.putObject(request, RequestBody.fromBytes(data));
+        } catch (NoSuchBucketException e) {
+            // Bara lokalt (Floci): bucketen skapas första gången. En färdig bucket, t.ex. i Garage,
+            // används som den är – nyckeln behöver då bara få spara och läsa bilder.
+            s3.createBucket(CreateBucketRequest.builder().bucket(egenskaper.bucket()).build());
+            s3.putObject(request, RequestBody.fromBytes(data));
+        }
         return nyckel;
     }
 
@@ -99,21 +102,5 @@ public class S3BildLagring implements BildLagring {
         } catch (URISyntaxException e) {
             throw new IllegalStateException("Ogiltig länk från S3", e);
         }
-    }
-
-    /** Skapar bucketen första gången den behövs (så att appen startar även om S3 inte är igång än). */
-    private synchronized void skapaBucketOmDenSaknas() {
-        if (bucketKlar) {
-            return;
-        }
-        try {
-            s3.headBucket(HeadBucketRequest.builder().bucket(egenskaper.bucket()).build());
-        } catch (S3Exception e) {
-            if (e.statusCode() != 404) {
-                throw e;
-            }
-            s3.createBucket(CreateBucketRequest.builder().bucket(egenskaper.bucket()).build());
-        }
-        bucketKlar = true;
     }
 }
