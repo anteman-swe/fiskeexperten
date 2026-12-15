@@ -6,6 +6,7 @@ import org.example.fiskeexperten.service.BildLagring;
 import org.example.fiskeexperten.service.BildRensare;
 import org.example.fiskeexperten.service.FangstService;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -54,10 +55,14 @@ public class AndrasFangsterController {
      * Bilden till en fångst på kartan, alltid rensad från dold information (GPS, namn, kamera).
      * Servern skickar bilden själv i stället för en S3-länk, så att även bilder som laddades upp
      * innan rensningen fanns rensas innan någon annan ser dem.
+     * 403 om den inloggades konto inte längre finns (t.ex. borttaget medan sessionen levde).
      * 404 om fångsten inte finns, saknar bild eller bilden inte går att rensa.
      */
     @GetMapping("/andras-fangster/{id}/bild")
-    public ResponseEntity<byte[]> bild(@PathVariable Long id) {
+    public ResponseEntity<byte[]> bild(@PathVariable Long id, Principal principal) {
+        if (!anvandarService.finns(principal.getName())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return fangstService.hittaForKartan(id)
                 .map(Fangst::getBildNyckel)
                 .flatMap(bildLagring::hamta)

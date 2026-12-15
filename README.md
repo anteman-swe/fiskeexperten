@@ -26,9 +26,10 @@ cp .env.example .env
 - PostGIS nås på port **15432** på datorn (inte 5432), så att den inte krockar med en lokalt installerad PostgreSQL.
 - `.env` läses automatiskt (både från IntelliJ och `./mvnw`) och finns i `.gitignore`.
   Riktiga miljövariabler vinner över värdena i `.env`.
-- Demokonton: med `FISKEEXPERTEN_DEMO_EMAIL` och `FISKEEXPERTEN_DEMO_LOSENORD` ifyllda i `.env` skapas
-  **demo@fiskeexperten.se** med fyra exempelfångster och **granne@fiskeexperten.se** (samma lösenord) med
-  fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
+- Demokonton är avstängda som standard. Fyll i båda i `.env`, med ett eget lösenord:
+  `FISKEEXPERTEN_DEMO_EMAIL=demo@fiskeexperten.se` och `FISKEEXPERTEN_DEMO_LOSENORD=<eget lösenord>`.
+  Då skapas **demo@fiskeexperten.se** med fyra exempelfångster och **granne@fiskeexperten.se** (samma lösenord)
+  med fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
 - Öppna http://localhost:8080
 
 
@@ -131,7 +132,8 @@ position – men aldrig vem som fångade den. De egna fångsterna visas som vanl
 - Uppladdade bilder rensas från dold information (GPS-position, kamera, namn, kommentarer) innan de sparas,
   se `BildRensare`. Bara rotationen behålls. Bara JPG och PNG tas emot.
 
-Testa: logga in som demo@fiskeexperten.se och zooma in över Mälaren – där ligger grannens fångster.
+Testa: fyll i demokontona i `.env` (se ovan), logga in som demo@fiskeexperten.se med ditt lösenord
+och zooma in över Mälaren – där ligger grannens fångster.
 
 ## Teknikstack
 
