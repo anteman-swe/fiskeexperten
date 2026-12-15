@@ -46,11 +46,14 @@ services:
       floci:
         condition: service_started
     environment:
-      DB_PASSWORD: postgis
+      POSTGIS_PASSWORD: postgis
       spring.datasource.url: jdbc:postgresql://postgis:5432/gis
       spring.datasource.username: appuser
       # Inne i Docker når appen Floci via tjänstnamnet, inte localhost
       S3_ENDPOINT: http://floci:4566
+      # Artförslag med Gemini
+      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL_CHAT:-none}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped

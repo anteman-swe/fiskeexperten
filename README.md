@@ -31,15 +31,94 @@ cp .env.example .env
   fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
 - Öppna http://localhost:8080
 
+
 ## Artförslag med Gemini
 
-Artförslag är avstängda som standard. För att aktivera funktionen lokalt,
-sätt `SPRING_AI_MODEL_CHAT=google-genai` och ange din egen Gemini-nyckel
-i `GEMINI_API_KEY` under Environment variables i IntelliJ. Starta sedan
-om appen. Fältet Active profiles kan vara tomt.
+Applikationen använder Spring AI och Google Gemini för att identifiera
+fiskarter utifrån uppladdade bilder.
 
-När du klickar på **Föreslå art** skickas den valda bilden till Google Gemini.
-Kontrollera artförslaget innan du sparar fångsten.
+AI-funktionen är valfri och avstängd som standard. Applikationen kan
+användas utan API-nyckel genom att ange fiskarten manuellt.
+
+### Skaffa en Gemini API-nyckel
+
+1. Gå till [Google AI Studio](https://aistudio.google.com/apikey).
+2. Logga in med ditt Google-konto.
+3. Klicka på **Create API key**.
+4. Välj ett befintligt projekt eller skapa ett nytt.
+5. Kopiera API-nyckeln.
+
+### Aktivera Gemini med Docker Compose
+
+1. Kopiera `.env.example` till `.env` i projektets rotmapp.
+2. Ange din personliga API-nyckel i `.env`:
+
+```env
+SPRING_AI_MODEL_CHAT=google-genai
+GEMINI_API_KEY=din_api_nyckel
+```
+
+3. Starta hela applikationen med Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+4. Öppna http://localhost:8080
+
+Docker Compose läser miljövariablerna från `.env` och skickar
+dem vidare till Spring Boot-containern.
+
+Om du ändrar API-nyckeln i `.env` medan applikationen körs,
+kontrollera att ingen gammal API-nyckel finns kvar som
+miljövariabel i terminalen. Miljövariabler i terminalen har
+företräde framför värden i `.env`.
+
+Ta vid behov bort den gamla miljövariabeln.
+
+**Windows (PowerShell)**
+
+```powershell
+Remove-Item Env:GEMINI_API_KEY -ErrorAction SilentlyContinue
+```
+
+**macOS/Linux (Bash)**
+
+```bash
+unset GEMINI_API_KEY
+```
+
+Återskapa sedan appcontainern.
+
+```bash
+docker compose up -d --force-recreate app
+```
+
+### Aktivera Gemini i IntelliJ
+
+Ange följande under **Run → Edit Configurations → Environment variables**:
+
+- `SPRING_AI_MODEL_CHAT=google-genai`
+- `GEMINI_API_KEY=din_api_nyckel`
+
+Starta sedan om applikationen. Fältet Active profiles kan lämnas tomt.
+
+### Användning
+
+1. Logga in och öppna kartan.
+2. Klicka på **Ny fångst**.
+3. Ladda upp en bild på fisken.
+4. Klicka på **Föreslå art**.
+5. Kontrollera artförslaget innan du sparar fångsten.
+
+När du klickar på **Föreslå art** skickas den valda bilden
+till Google Gemini för analys.
+
+### Säkerhet
+
+- API-nyckeln är personlig och ska aldrig delas eller committas.
+- `.env` är exkluderad från Git och Dockers byggkontext.
+- `.env.example` innehåller endast en konfigurationsmall.
 
 ## Andras fångster på kartan
 
@@ -64,9 +143,11 @@ Testa: logga in som demo@fiskeexperten.se och zooma in över Mälaren – där l
 | Säkerhet | Spring Security + OAuth2 Client, Session JDBC |
 | Databas | PostgreSQL + PostGIS (via Docker Compose) |
 | ORM | Spring Data JPA + Hibernate Spatial |
+| AI | Spring AI + Google Gemini |
 | Migreringar | Flyway |
 | Byggverktyg | Maven |
 | Test | Spring Boot Test, Testcontainers |
+
 
 ## Struktur
 
@@ -140,7 +221,3 @@ i `application.properties` i projektets rot (den har företräde). Docker Compos
 ./mvnw test                                # Java-tester (startar PostGIS och Floci i Docker via Testcontainers)
 node --test "src/test/js/**/*.test.js"     # tester för karta.js och andras-fangster.js
 ```
-
-## Inte klart än
-
-- **AI** – knappen "Identifiera art med AI" är avstängd tills Spring AI är inkopplat.
