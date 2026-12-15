@@ -2,7 +2,7 @@
 
 Fångstdagbok på kartan med AI-analys av fiskebilder. Detta repo kombinerar funktionaliteten från
 **min-fangstdagbok** (inloggning, fångstdagbok med karta, CRUD för fångster, PostGIS-positioner)
-med techstacken från **anteman-fiskexperten** (Thymeleaf + Tailwind CSS, Spring Security +
+med techstacken från **anteman-fiskexperten** (Thymeleaf, Spring Security +
 OAuth2 Client, Session JDBC, Lombok, Docker Compose med PostGIS). *OBS: Byggt och testat med Java 25
 på detta system (anteman anger Java 27).*
 
@@ -14,8 +14,8 @@ Krav: Java 21+, Maven, Docker (för PostGIS via Docker Compose).
 # Starta PostGIS-databasen och Floci (S3). Inte "app" – den skulle ta port 8080.
 docker compose up -d postgis floci
 
-# Sätt databaslösenordet
-export DB_PASSWORD=byt_till_ett_starkt_losenord
+# Första gången: skapa .env med lösenord, S3/Garage, demokonton och Gemini-nyckel
+cp .env.example .env
 
 # Bygg och kör
 ./mvnw spring-boot:run
@@ -24,8 +24,12 @@ export DB_PASSWORD=byt_till_ett_starkt_losenord
 - `spring.docker.compose.enabled=false`, så PostGIS och Floci startas med kommandot ovan.
   Vill du köra hela appen i Docker: `docker compose up -d` (då körs appen i containern `app`).
 - PostGIS nås på port **15432** på datorn (inte 5432), så att den inte krockar med en lokalt installerad PostgreSQL.
-- Profilen `dev` lägger in ett demokonto: **demo@fiskeexperten.se / demo1234** med fyra exempelfångster.
-  Utan profilen skapar du ett konto på `/registrera`.
+- `.env` läses automatiskt (både från IntelliJ och `./mvnw`) och finns i `.gitignore`.
+  Riktiga miljövariabler vinner över värdena i `.env`.
+- Demokonton är avstängda som standard. Fyll i båda i `.env`, med ett eget lösenord:
+  `FISKEEXPERTEN_DEMO_EMAIL=demo@fiskeexperten.se` och `FISKEEXPERTEN_DEMO_LOSENORD=<eget lösenord>`.
+  Då skapas **demo@fiskeexperten.se** med fyra exempelfångster och **granne@fiskeexperten.se** (samma lösenord)
+  med fångster vid Mälaren och Vättern. Annars skapar du konton på `/registrera`.
 - Öppna http://localhost:8080
 
 
@@ -117,13 +121,27 @@ till Google Gemini för analys.
 - `.env` är exkluderad från Git och Dockers byggkontext.
 - `.env.example` innehåller endast en konfigurationsmall.
 
+## Andras fångster på kartan
+
+Alla fångster syns för andra, alltid anonymt. Zoomar man in på kartan (zoomnivå 8 eller mer) visas
+andras fångster i området som grå nålar. Klick på en nål visar art, bild, datum, vikt, längd, plats och
+position – men aldrig vem som fångade den. De egna fångsterna visas som vanligt med färgade nålar.
+
+- `GET /api/andras-fangster?syd=&vast=&nord=&ost=` – andras fångster inom rutan (högst 10° × 20°, högst 200 st)
+- `GET /andras-fangster/{id}/bild` – bilden till en fångst på kartan
+- Uppladdade bilder rensas från dold information (GPS-position, kamera, namn, kommentarer) innan de sparas,
+  se `BildRensare`. Bara rotationen behålls. Bara JPG och PNG tas emot.
+
+Testa: fyll i demokontona i `.env` (se ovan), logga in som demo@fiskeexperten.se med ditt lösenord
+och zooma in över Mälaren – där ligger grannens fångster.
+
 ## Teknikstack
 
 | Komponent | Teknik |
 |-----------|--------|
 | Språk | Java 25 (anteman anger 27) |
 | Ramverk | Spring Boot 4.2.0 |
-| Mallmotor | Thymeleaf + Tailwind CSS |
+| Mallmotor | Thymeleaf + vanlig CSS (`static/css/app.css`, designen från Lovable-prototypen) |
 | Säkerhet | Spring Security + OAuth2 Client, Session JDBC |
 | Databas | PostgreSQL + PostGIS (via Docker Compose) |
 | ORM | Spring Data JPA + Hibernate Spatial |
@@ -136,18 +154,18 @@ till Google Gemini för analys.
 ## Struktur
 
 ```
-src/main/java/se/fiskeexperten/
+src/main/java/org/example/fiskeexperten/
 ├── FiskeexpertenApplication.java
-├── config/           ← Säkerhetskonfiguration
-├── controller/       ← Webbf controlerar (/karta, /fangster, /login, …)
+├── config/           ← S3-klient och demodata
+├── controller/       ← Webbkontroller (/karta, /fangster, /login, …)
 ├── model/            ← JPA-entiteter (Fangst, Anvandare)
 ├── repository/       ← Spring Data-repositories
 ├── service/          ← Affärslogik
-└── security/         ← OAuth2 / säkerhetskomponenter
+└── security/         ← Säkerhetskonfiguration (inloggning, CSRF)
 
 src/main/resources/
 ├── templates/        ← Thymeleaf-mallar
-├── static/css/       ← Tailwind-indata och kompilerad CSS
+├── static/css/       ← app.css (all styling, inget byggsteg)
 ├── static/js/        ← Leaflet-kartan och panel-logik
 └── db/migration/     ← Flyway SQL-migreringar
 ```
@@ -203,5 +221,5 @@ i `application.properties` i projektets rot (den har företräde). Docker Compos
 
 ```sh
 ./mvnw test                                # Java-tester (startar PostGIS och Floci i Docker via Testcontainers)
-node --test "src/test/js/**/*.test.js"     # tester för karta.js
+node --test "src/test/js/**/*.test.js"     # tester för karta.js och andras-fangster.js
 ```

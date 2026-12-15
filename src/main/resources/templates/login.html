@@ -1,55 +1,61 @@
 <!DOCTYPE html>
 <html lang="sv" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Logga in – FiskeExperten')}"></head>
-<body class="grid min-h-screen bg-background text-foreground">
+<body>
 
-<section class="login-hero hidden flex flex-col p-12 overflow-hidden relative bg-gradient-dawn text-lake-foreground">
-    <div class="brand brand--lg text-xl font-semibold flex items-center gap-2 relative z-10">
-        <svg th:replace="~{fragments/icons :: fish('icon')}"></svg> FiskeExperten
-    </div>
-    <div class="login-hero__text relative z-10 max-w-[28rem] mt-auto mb-32">
-        <h1 class="font-display text-4xl font-bold leading-1.2">Varje fångst har en plats.</h1>
-        <p class="mt-4 text-lg opacity-85">Spara bild, art och position. Se alla dina fiskeplatser på kartan.</p>
-    </div>
-    <div class="login-hero__sun absolute right-24 top-32 w-28 h-28 rounded-full bg-accent/70 blur-[4px]"></div>
-    <svg class="waves absolute bottom-0 left-0 block w-full h-auto text-lake" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
-        <path fill="currentColor" opacity=".5" d="M0 60 Q75 20 150 60 T300 60 T450 60 T600 60 V120 H0Z"/>
-        <path fill="currentColor" d="M0 85 Q75 50 150 85 T300 85 T450 85 T600 85 V120 H0Z"/>
-    </svg>
-</section>
+<main class="login">
 
-<section class="login-form-wrap flex items-center justify-center p-6">
-    <form class="login-card w-full max-w-[24rem] p-8 bg-card rounded-3xl shadow-soft" th:action="@{/login}" method="post">
-        <div class="brand brand--mobile text-primary mb-6 flex items-center gap-2">
-            <svg th:replace="~{fragments/icons :: fish('icon')}"></svg> FiskeExperten
+    <!-- Vänster sida: gradient med vågor (döljs på mobil) -->
+    <section class="login-hero">
+        <div class="brand brand--lg">
+            <svg th:replace="~{fragments/icons :: fish('icon icon-lg')}"></svg> FiskeExperten
         </div>
-
-        <h2 class="text-3xl font-bold">Välkommen tillbaka</h2>
-        <p class="muted text-sm mt-1">Logga in för att se dina fångster.</p>
-
-        <p class="error mt-4 text-sm" th:if="${param.fel}" role="alert">Fel e-postadress eller lösenord.</p>
-        <p class="small mt-4 text-sm muted" th:if="${param.utloggad}" role="status">Du är utloggad.</p>
-        <p class="small mt-4 text-sm muted" th:if="${param.skapad}" role="status">Kontot är skapat – logga in nedan.</p>
-
-        <label for="email" class="label mt-6 block text-sm font-medium">E-post</label>
-        <div class="input-icon flex items-center gap-2 mt-1 px-3 py-1 border border-input rounded-xl bg-background">
-            <svg th:replace="~{fragments/icons :: mail('icon w-4 h-4 muted')}"></svg>
-            <input id="email" name="email" type="email" placeholder="du@exempel.se" autocomplete="email" required class="w-full px-0 py-[0.75rem] bg-transparent border-0 outline-0">
+        <div class="login-hero__text">
+            <h1>Varje fångst har en plats.</h1>
+            <p>Spara bild, art och position. Se alla dina fiskeplatser på kartan.</p>
         </div>
+        <div class="login-hero__sun"></div>
+        <svg class="waves" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="currentColor" opacity=".5" d="M0 60 Q75 20 150 60 T300 60 T450 60 T600 60 V120 H0Z"/>
+            <path fill="currentColor" d="M0 85 Q75 50 150 85 T300 85 T450 85 T600 85 V120 H0Z"/>
+        </svg>
+    </section>
 
-        <label for="losenord" class="label mt-4 block text-sm font-medium">Lösenord</label>
-        <div class="input-icon flex items-center gap-2 mt-1 px-3 py-1 border border-input rounded-xl bg-background">
-            <svg th:replace="~{fragments/icons :: lock('icon w-4 h-4 muted')}"></svg>
-            <input id="losenord" name="losenord" type="password" placeholder="••••••••" autocomplete="current-password" required class="w-full px-0 py-[0.75rem] bg-transparent border-0 outline-0">
-        </div>
+    <!-- Höger sida: inloggningsformulär -->
+    <section class="login-form-wrap">
+        <form class="login-card" th:action="@{/login}" method="post">
+            <div class="brand brand--mobile">
+                <svg th:replace="~{fragments/icons :: fish('icon')}"></svg> FiskeExperten
+            </div>
 
-        <button type="submit" class="btn btn-primary btn-block w-full mt-6">Logga in</button>
+            <h2>Välkommen tillbaka</h2>
+            <p class="muted small mt-1">Logga in för att se dina fångster.</p>
 
-        <p class="center small muted mt-4">
-            Inget konto? <a th:href="@{/registrera}" class="link text-primary font-semibold">Skapa konto</a>
-        </p>
-    </form>
-</section>
+            <p class="error mt-4" th:if="${param.fel}" role="alert">Fel e-postadress eller lösenord.</p>
+            <p class="small mt-4" th:if="${param.utloggad}" role="status">Du är utloggad.</p>
+            <p class="small mt-4" th:if="${param.skapad}" role="status">Kontot är skapat – logga in nedan.</p>
+
+            <label for="email" class="label mt-6">E-post</label>
+            <div class="input-icon">
+                <svg th:replace="~{fragments/icons :: mail('icon icon-sm muted')}"></svg>
+                <input id="email" name="email" type="email" placeholder="du@exempel.se" autocomplete="email" required>
+            </div>
+
+            <label for="losenord" class="label mt-4">Lösenord</label>
+            <div class="input-icon">
+                <svg th:replace="~{fragments/icons :: lock('icon icon-sm muted')}"></svg>
+                <input id="losenord" name="losenord" type="password" placeholder="••••••••" autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block mt-6">Logga in</button>
+
+            <p class="center small muted mt-4">
+                Inget konto? <a th:href="@{/registrera}" class="link">Skapa konto</a>
+            </p>
+        </form>
+    </section>
+
+</main>
 
 </body>
 </html>

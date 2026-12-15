@@ -1,6 +1,6 @@
-package se.fiskeexperten;
+package org.example.fiskeexperten;
 
-import se.fiskeexperten.service.ArtforslagService;
+import org.example.fiskeexperten.service.ArtforslagService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;

@@ -3,7 +3,6 @@ package org.example.fiskeexperten.service;
 import org.example.fiskeexperten.config.S3Egenskaper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -19,8 +18,6 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Optional;
@@ -53,18 +50,16 @@ public class S3BildLagring implements BildLagring {
     }
 
     @Override
-    public String spara(MultipartFile fil, String contentType) throws IOException {
+    public String spara(byte[] data, String contentType) {
         skapaBucketOmDenSaknas();
         String nyckel = MAPP + UUID.randomUUID();
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(egenskaper.bucket())
                 .key(nyckel)
                 .contentType(contentType)
-                .contentLength(fil.getSize())
+                .contentLength((long) data.length)
                 .build();
-        try (InputStream in = fil.getInputStream()) {
-            s3.putObject(request, RequestBody.fromInputStream(in, fil.getSize()));
-        }
+        s3.putObject(request, RequestBody.fromBytes(data));
         return nyckel;
     }
 

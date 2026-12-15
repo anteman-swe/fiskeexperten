@@ -7,7 +7,6 @@ import org.example.fiskeexperten.service.S3BildLagring;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
@@ -61,13 +60,9 @@ class S3BildLagringTest {
         if (floci != null) floci.stop();
     }
 
-    private static MockMultipartFile bild() {
-        return new MockMultipartFile("bild", "gadda.png", "image/png", BILD);
-    }
-
     @Test
     void bildenSparasOchKanHamtasIgen() throws Exception {
-        String nyckel = lagring.spara(bild(), "image/png");
+        String nyckel = lagring.spara(BILD, "image/png");
 
         assertThat(nyckel).startsWith("fangster/");
         BildLagring.Bild hamtad = lagring.hamta(nyckel).orElseThrow();
@@ -77,12 +72,12 @@ class S3BildLagringTest {
 
     @Test
     void tvaBilderFarOlikaNycklar() throws Exception {
-        assertThat(lagring.spara(bild(), "image/png")).isNotEqualTo(lagring.spara(bild(), "image/png"));
+        assertThat(lagring.spara(BILD, "image/png")).isNotEqualTo(lagring.spara(BILD, "image/png"));
     }
 
     @Test
     void presigneradLankGerBildenUtanAttAppenBehovs() throws Exception {
-        String nyckel = lagring.spara(bild(), "image/png");
+        String nyckel = lagring.spara(BILD, "image/png");
 
         URI lank = lagring.visningsLank(nyckel).orElseThrow();
         assertThat(lank.getQuery()).contains("X-Amz-Signature");
@@ -96,7 +91,7 @@ class S3BildLagringTest {
 
     @Test
     void raderadBildFinnsInteKvar() throws Exception {
-        String nyckel = lagring.spara(bild(), "image/png");
+        String nyckel = lagring.spara(BILD, "image/png");
 
         lagring.radera(nyckel);
 
@@ -105,7 +100,7 @@ class S3BildLagringTest {
 
     @Test
     void bildenKanInteLasasUtanSignatur() throws Exception {
-        String nyckel = lagring.spara(bild(), "image/png");
+        String nyckel = lagring.spara(BILD, "image/png");
 
         // Samma adress som den presignerade länken, men utan signatur → ska nekas
         HttpResponse<String> svar = hamta(URI.create(endpoint + "/test-bilder/" + nyckel));
@@ -114,7 +109,7 @@ class S3BildLagringTest {
 
     @Test
     void bucketenKanInteListasUtanSignatur() throws Exception {
-        lagring.spara(bild(), "image/png");
+        lagring.spara(BILD, "image/png");
 
         HttpResponse<String> svar = hamta(URI.create(endpoint + "/test-bilder"));
         assertThat(svar.statusCode()).isIn(401, 403); // nekad

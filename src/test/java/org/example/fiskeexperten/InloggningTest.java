@@ -73,7 +73,7 @@ class InloggningTest {
 
     @Test
     void statiskaFilerArOppnaUtanInloggning() throws Exception {
-        mockMvc.perform(get("/css/output.css")).andExpect(status().isOk());
+        mockMvc.perform(get("/css/app.css")).andExpect(status().isOk());
         mockMvc.perform(get("/js/karta.js")).andExpect(status().isOk());
     }
 
@@ -189,15 +189,25 @@ class InloggningTest {
 
     @Test
     void demokontotArAvstangtSomStandard() throws Exception {
-        // application.properties lämnar demouppgifterna tomma; bara dev-profilen (eller testets
-        // egna egenskaper ovan) slår på dem.
+        // application.properties lämnar demouppgifterna tomma (eller ${MILJOVARIABEL:} med tomt
+        // standardvärde); bara .env/miljövariabler (eller testets egna egenskaper ovan) slår på dem.
         Properties standard = new Properties();
         try (InputStream in = InloggningTest.class.getResourceAsStream("/application.properties")) {
             standard.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
 
-        assertThat(standard.getProperty("fiskeexperten.demo.email", "").trim()).isEmpty();
-        assertThat(standard.getProperty("fiskeexperten.demo.losenord", "").trim()).isEmpty();
+        assertThat(standardvarde(standard, "fiskeexperten.demo.email")).isEmpty();
+        assertThat(standardvarde(standard, "fiskeexperten.demo.losenord")).isEmpty();
+    }
+
+    /** Värdet som gäller om ingen miljövariabel är satt: "${NAMN:x}" ger x. */
+    private static String standardvarde(Properties p, String nyckel) {
+        String varde = p.getProperty(nyckel, "").trim();
+        if (varde.startsWith("${") && varde.endsWith("}")) {
+            int kolon = varde.indexOf(':');
+            return kolon < 0 ? "" : varde.substring(kolon + 1, varde.length() - 1).trim();
+        }
+        return varde;
     }
 
     private boolean anvandareFinns(String epost) {

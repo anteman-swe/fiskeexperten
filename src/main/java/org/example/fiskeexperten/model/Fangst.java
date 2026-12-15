@@ -111,6 +111,11 @@ public class Fangst {
         return datum.getDayOfMonth() + " " + MANADER[datum.getMonthValue() - 1];
     }
 
+    /** "12 nov 2026" */
+    public String getDatumMedAr() {
+        return getDatumText() + " " + datum.getYear();
+    }
+
     /** "4,2 kg · 82 cm" (hoppar över det som saknas) */
     public String getMatt() {
         List<String> delar = new ArrayList<>();

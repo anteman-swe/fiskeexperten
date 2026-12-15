@@ -1,7 +1,7 @@
-package se.fiskeexperten;
+package org.example.fiskeexperten;
 
-import se.fiskeexperten.web.ArtforslagController;
-import se.fiskeexperten.service.ArtforslagService;
+import org.example.fiskeexperten.controller.ArtforslagController;
+import org.example.fiskeexperten.service.ArtforslagService;
 import org.example.fiskeexperten.security.SecurityConfig;
 
 import org.junit.jupiter.api.Test;

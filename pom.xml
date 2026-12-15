@@ -189,7 +189,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>se.fiskeexperten.FiskeexpertenApplication</mainClass>
+                    <mainClass>org.example.fiskeexperten.FiskeexpertenApplication</mainClass>
                 </configuration>
             </plugin>
             <plugin>
@@ -229,22 +229,6 @@
                                 </path>
                             </annotationProcessorPaths>
                         </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <groupId>io.github.4ndreidev</groupId>
-                <artifactId>tailwind-maven-plugin</artifactId>
-                <version>1.2.0</version>
-                <configuration>
-                    <inputFile>src/main/resources/static/css/input.css</inputFile>
-                    <outputFile>${project.basedir}/src/main/resources/static/css/output.css</outputFile>
-                </configuration>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>compile</goal>
-                        </goals>
                     </execution>
                 </executions>
             </plugin>

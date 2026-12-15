@@ -25,4 +25,20 @@ public interface FangstRepository extends JpaRepository<Fangst, Long> {
             order by f.datum desc, f.id desc
             """)
     List<Fangst> sok(@Param("agareId") Long agareId, @Param("sokord") String sokord);
+
+    /**
+     * Andras fångster inom en rektangel (det som syns på kartan), nyast först.
+     * Den egna användarens fångster tas inte med – de visas redan. Högst 200 åt gången.
+     * && jämför punkten mot rektangeln med GIST-indexet fangst_punkt_gist_idx.
+     */
+    @Query(value = """
+            select f.* from fangst f
+            where f.agare_id <> :agareId
+              and f.punkt && ST_MakeEnvelope(:vast, :syd, :ost, :nord, 4326)
+            order by f.datum desc, f.id desc
+            limit 200
+            """, nativeQuery = true)
+    List<Fangst> andrasInom(@Param("agareId") Long agareId,
+                            @Param("syd") double syd, @Param("vast") double vast,
+                            @Param("nord") double nord, @Param("ost") double ost);
 }

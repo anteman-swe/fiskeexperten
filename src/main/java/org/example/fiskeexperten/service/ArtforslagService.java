@@ -1,4 +1,4 @@
-package se.fiskeexperten.service;
+package org.example.fiskeexperten.service;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.ObjectProvider;
