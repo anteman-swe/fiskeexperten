@@ -178,6 +178,9 @@ class AndrasFangsterTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/andras-fangster/{id}/bild", 999_999_999L).with(user(annaEpost)))
                 .andExpect(status().isNotFound());
+        // En session vars konto inte längre finns får inga bilder
+        mockMvc.perform(get("/andras-fangster/{id}/bild", medBild.getId()).with(user(nyEpost("borttagen"))))
+                .andExpect(status().isForbidden());
         // Den vanliga bildadressen (och redigering) är fortfarande bara för ägaren
         mockMvc.perform(get("/fangster/{id}/bild", medBild.getId()).with(user(annaEpost)))
                 .andExpect(status().isNotFound());
