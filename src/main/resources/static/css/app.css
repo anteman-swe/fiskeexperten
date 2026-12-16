@@ -274,6 +274,21 @@ img { max-width: 100%; display: block; }
 .drawer__head { display: flex; align-items: center; justify-content: space-between; }
 .drawer__head h2 { font-size: 1.5rem; font-weight: 700; }
 
+/* På små skärmar: panelen på nedre halvan, kartan synlig på övre halvan */
+@media (max-width: 639px) {
+  .drawer {
+    inset: auto auto 0 auto;
+    height: 50vh;
+  }
+  .drawer__panel {
+    height: 100%;
+    max-width: none;
+    width: 100%;
+    border-top-left-radius: var(--radius-xl);
+    border-top-right-radius: var(--radius-xl);
+  }
+}
+
 .dropzone {
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem;
