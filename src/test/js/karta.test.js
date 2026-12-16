@@ -158,29 +158,36 @@ test("panelen öppnas, håller kvar fokus och stängs med Escape", () => {
     assert.equal(ui.document.activeElement, ui.oppna);
 });
 
-test("klick bredvid panelen stänger den", () => {
+test("klick på stäng-knappen stänger panelen", () => {
     const ui = setup();
     ui.oppna.listeners.click();
-    ui.drawer.listeners.click({ target: ui.stang });
     assert.equal(ui.drawer.classList.contains("is-open"), true);
-    ui.drawer.listeners.click({ target: ui.drawer });
+    ui.stang.listeners.click();
     assert.equal(ui.drawer.classList.contains("is-open"), false);
 });
 
-test("klick på positionskartan fyller i lat och lng", () => {
+test("klick på huvudkartan fyller i lat och lng när panelen är öppen", () => {
     const ui = setup();
     ui.oppna.listeners.click();
-    const positionKarta = ui.L.maps[1];
-    positionKarta.listeners.click({ latlng: { lat: 59.1234567, lng: 16.7654321 } });
+    const huvudKarta = ui.L.maps[0];
+    huvudKarta.listeners.click({ latlng: { lat: 59.1234567, lng: 16.7654321 } });
     assert.equal(ui.byId.lat.value, "59.123457");
     assert.equal(ui.byId.lng.value, "16.765432");
     assert.match(ui.byId["position-varde"].textContent, /59\.1235, 16\.7654/);
 });
 
+test("klick på huvudkartan fyller inte i position när panelen är stängd", () => {
+    const ui = setup();
+    const huvudKarta = ui.L.maps[0];
+    huvudKarta.listeners.click({ latlng: { lat: 59.1234567, lng: 16.7654321 } });
+    assert.equal(ui.byId.lat.value, "");
+    assert.equal(ui.byId.lng.value, "");
+});
+
 test("panelen öppnas direkt när servern visar valideringsfel", () => {
     const ui = setup({ drawerOpen: true });
     assert.equal(ui.document.body.classList.contains("no-scroll"), true);
-    assert.equal(ui.L.maps.length, 2);
+    assert.equal(ui.L.maps.length, 1);
 });
 
 test("att stänga panelen vid redigering går tillbaka till kartan", () => {

@@ -260,10 +260,12 @@ img { max-width: 100%; display: block; }
 .drawer {
   position: fixed; inset: 0; z-index: 1300;
   display: none; justify-content: flex-end;
-  background: oklch(0.24 0.05 235 / .4);
+  /* Låt klick på overlayet gå igenom till kartan under */
+  pointer-events: none;
 }
 .drawer.is-open { display: flex; }
 .drawer__panel {
+  pointer-events: auto;
   width: 100%; max-width: 28rem; height: 100%; overflow-y: auto;
   padding: 1.5rem; background: var(--background); box-shadow: var(--shadow-soft);
   animation: glid-in .2s ease-out;
@@ -284,10 +286,6 @@ img { max-width: 100%; display: block; }
 .dropzone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .dropzone input { position: absolute; inset: 0; z-index: 1; opacity: 0; cursor: pointer; }
 
-.position-karta {
-  height: 10rem; margin-top: .25rem; overflow: hidden;
-  border-radius: var(--radius-xl); background: var(--land);
-}
 .position-text { display: flex; align-items: center; gap: .25rem; margin-top: .375rem; font-size: .875rem; }
 
 /* ===== Meddelande (toast) ===== */
