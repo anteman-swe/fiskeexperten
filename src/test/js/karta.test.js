@@ -21,7 +21,8 @@ function element(dataset = {}) {
         addEventListener(type, callback) { this.listeners[type] = callback; },
         appendChild() {},
         closest() { return null; },
-        focus() { this.document.activeElement = this; }
+        focus() { this.document.activeElement = this; },
+        getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }; }
     };
 }
 
@@ -32,6 +33,7 @@ function fakeLeaflet() {
         const map = {
             container, options: options || {}, zoom: 5, view: null, listeners: {},
             setView(latlng, zoom) { this.view = latlng; this.zoom = zoom; return this; },
+            panBy() { return this; },
             getZoom() { return this.zoom; },
             fitBounds(bounds) { this.fitted = bounds; return this; },
             on(type, callback) { this.listeners[type] = callback; return this; },
@@ -53,7 +55,8 @@ function fakeLeaflet() {
             addTo() { return this; },
             openPopup() { this.opened = true; },
             getLatLng() { return this.latlng; },
-            setLatLng(ll) { this.latlng = ll; }
+            setLatLng(ll) { this.latlng = ll; },
+            on() { return this; }
         };
         L.markers.push(marker);
         return marker;
@@ -158,29 +161,36 @@ test("panelen öppnas, håller kvar fokus och stängs med Escape", () => {
     assert.equal(ui.document.activeElement, ui.oppna);
 });
 
-test("klick bredvid panelen stänger den", () => {
+test("klick på stäng-knappen stänger panelen", () => {
     const ui = setup();
     ui.oppna.listeners.click();
-    ui.drawer.listeners.click({ target: ui.stang });
     assert.equal(ui.drawer.classList.contains("is-open"), true);
-    ui.drawer.listeners.click({ target: ui.drawer });
+    ui.stang.listeners.click();
     assert.equal(ui.drawer.classList.contains("is-open"), false);
 });
 
-test("klick på positionskartan fyller i lat och lng", () => {
+test("klick på huvudkartan fyller i lat och lng när panelen är öppen", () => {
     const ui = setup();
     ui.oppna.listeners.click();
-    const positionKarta = ui.L.maps[1];
-    positionKarta.listeners.click({ latlng: { lat: 59.1234567, lng: 16.7654321 } });
+    const huvudKarta = ui.L.maps[0];
+    huvudKarta.listeners.click({ latlng: { lat: 59.1234567, lng: 16.7654321 } });
     assert.equal(ui.byId.lat.value, "59.123457");
     assert.equal(ui.byId.lng.value, "16.765432");
     assert.match(ui.byId["position-varde"].textContent, /59\.1235, 16\.7654/);
 });
 
+test("klick på huvudkartan fyller inte i position när panelen är stängd", () => {
+    const ui = setup();
+    const huvudKarta = ui.L.maps[0];
+    huvudKarta.listeners.click({ latlng: { lat: 59.1234567, lng: 16.7654321 } });
+    assert.equal(ui.byId.lat.value, "");
+    assert.equal(ui.byId.lng.value, "");
+});
+
 test("panelen öppnas direkt när servern visar valideringsfel", () => {
     const ui = setup({ drawerOpen: true });
     assert.equal(ui.document.body.classList.contains("no-scroll"), true);
-    assert.equal(ui.L.maps.length, 2);
+    assert.equal(ui.L.maps.length, 1);
 });
 
 test("att stänga panelen vid redigering går tillbaka till kartan", () => {

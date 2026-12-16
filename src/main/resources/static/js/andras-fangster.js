@@ -109,6 +109,16 @@
       const markor = L.marker([f.lat, f.lng], { icon: ikon, title: f.art + ' (annan fiskare)' })
           .bindPopup(popupHtml(f), { className: 'fisk-popup', minWidth: 240, maxWidth: 260 })
           .addTo(lager);
+
+      // Klick på andras pin ska också fylla i positionen i registreringsformuläret när panelen är öppen.
+      // Popupen öppnas som vanligt av Leaflet oavsett panelen.
+      markor.on('click', function () {
+        const drawer = document.getElementById('drawer');
+        if (drawer && drawer.classList.contains('is-open') && window.fiskeSattPosition) {
+          window.fiskeSattPosition(f.lat, f.lng);
+        }
+      });
+
       visade[f.id] = { markor: markor, data: data };
     });
 

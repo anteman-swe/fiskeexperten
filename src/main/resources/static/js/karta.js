@@ -145,10 +145,20 @@
     kort.addEventListener('click', function (e) {
       if (e.target.closest('[data-ingen-karta]')) return; // klick på redigera/radera
       visaPaKartan();
+      if (drawer.classList.contains('is-open')) {
+        sattPosition(lat, lng);
+      }
     });
     kort.addEventListener('keydown', function (e) {
       if (e.target !== kort) return;
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); visaPaKartan(); }
+    });
+
+    // Klick på den egna fångstens pin ska också fylla i positionen i formuläret när panelen är öppen
+    markor.on('click', function () {
+      if (drawer.classList.contains('is-open')) {
+        sattPosition(lat, lng);
+      }
     });
   });
 
@@ -169,7 +179,6 @@
   const lngInput = document.getElementById('lng');
   const positionVarde = document.getElementById('position-varde');
   const artInput = document.getElementById('art');
-  let positionKarta = null;
   let positionMarkor = null;
 
   function aktuellFarg() {
@@ -179,37 +188,53 @@
   function sattPosition(lat, lng) {
     latInput.value = lat.toFixed(6);
     lngInput.value = lng.toFixed(6);
+    positionVarde.textContent = 'Vald position: ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
+    const farg = aktuellFarg();
     if (positionMarkor) {
       positionMarkor.setLatLng([lat, lng]);
+      positionMarkor.setIcon(fiskIkon(farg));
     } else {
-      positionMarkor = L.marker([lat, lng], { icon: fiskIkon(aktuellFarg()) }).addTo(positionKarta);
+      positionMarkor = L.marker([lat, lng], { icon: fiskIkon(farg), title: 'Vald position' }).addTo(karta);
     }
-    positionVarde.textContent = 'Vald position: ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
+    karta.setView([lat, lng], Math.max(karta.getZoom(), 9));
+    // Justera centrum så markören syns i den del av kartan som inte täcks av panelen
+    if (drawer.classList.contains('is-open') && typeof karta.panBy === 'function') {
+      const panel = drawer.querySelector('.drawer__panel');
+      if (panel) {
+        const rect = panel.getBoundingClientRect();
+        const mapRect = karta.getContainer().getBoundingClientRect();
+        const offsetX = rect.left >= mapRect.left + mapRect.width / 2 ? rect.width / 2 : 0;
+        const offsetY = rect.top >= mapRect.top + mapRect.height / 2 ? rect.height / 2 : 0;
+        if (offsetX !== 0 || offsetY !== 0) {
+          karta.panBy([offsetX, offsetY], { animate: false });
+        }
+      }
+    }
   }
 
-  // Nålen i positionskartan byter färg när man ändrar art
+  // Exponeras så att andras-fangster.js kan fylla i positionen från andras pinnar
+  window.fiskeSattPosition = sattPosition;
+
+  function rensaPosition() {
+    latInput.value = '';
+    lngInput.value = '';
+    positionVarde.textContent = 'Klicka på kartan för att välja position';
+    if (positionMarkor) {
+      karta.removeLayer(positionMarkor);
+      positionMarkor = null;
+    }
+  }
+
+  // Klicka på huvudkartan för att välja position (bara när panelen är öppen)
+  karta.on('click', function (e) {
+    if (!drawer.classList.contains('is-open')) return;
+    sattPosition(e.latlng.lat, e.latlng.lng);
+  });
+
+  // Nålen byter färg när man ändrar art
   if (artInput) {
     artInput.addEventListener('input', function () {
       if (positionMarkor && positionMarkor.setIcon) positionMarkor.setIcon(fiskIkon(aktuellFarg()));
-    });
-  }
-
-  function skapaPositionKarta() {
-    if (positionKarta) return;
-    positionKarta = L.map('position-karta').setView(SVERIGE, 4);
-    kartlager().addTo(positionKarta);
-    begransaKarta(positionKarta);
-
-    // Visa tidigare vald position (om formuläret visas igen efter valideringsfel)
-    const lat = parseFloat(latInput.value);
-    const lng = parseFloat(lngInput.value);
-    if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-      sattPosition(lat, lng);
-      positionKarta.setView([lat, lng], 9);
-    }
-
-    positionKarta.on('click', function (e) {
-      sattPosition(e.latlng.lat, e.latlng.lng);
     });
   }
 
@@ -221,11 +246,16 @@
     fokusForePanel = document.activeElement;
     drawer.classList.add('is-open');
     document.body.classList.add('no-scroll');
-    skapaPositionKarta();
+    // Visa tidigare vald position (om formuläret visas igen efter valideringsfel eller vid redigering)
+    const lat = parseFloat(latInput.value);
+    const lng = parseFloat(lngInput.value);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+      sattPosition(lat, lng);
+    } else {
+      rensaPosition();
+    }
     const stang = drawer.querySelector('[data-stang-form]');
     if (stang) stang.focus();
-    // Leaflet behöver räkna om storleken när kartan blir synlig
-    setTimeout(function () { positionKarta.invalidateSize(); }, 50);
   }
 
   function stangPanel() {
@@ -233,6 +263,7 @@
     if (drawer.dataset.avbrytUrl) { window.location.href = drawer.dataset.avbrytUrl; return; }
     drawer.classList.remove('is-open');
     document.body.classList.remove('no-scroll');
+    rensaPosition();
     if (fokusForePanel && fokusForePanel.focus) fokusForePanel.focus();
   }
 
@@ -247,7 +278,6 @@
 
   document.querySelectorAll('[data-oppna-form]').forEach(function (b) { b.addEventListener('click', oppnaPanel); });
   document.querySelectorAll('[data-stang-form]').forEach(function (b) { b.addEventListener('click', stangPanel); });
-  drawer.addEventListener('click', function (e) { if (e.target === drawer) stangPanel(); });
   document.addEventListener('keydown', function (e) {
     if (!drawer.classList.contains('is-open')) return;
     if (e.key === 'Escape') stangPanel();
