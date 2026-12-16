@@ -90,7 +90,7 @@
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-spatial</artifactId>
         </dependency>
-        <!-- S3-klient (AWS SDK v2) – pratar med Floci lokalt, eller riktig S3/annan S3-tjänst -->
+        <!-- S3-klient (AWS SDK v2) – pratar med Garage-servern (S3-kompatibel) -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>

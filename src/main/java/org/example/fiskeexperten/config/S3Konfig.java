@@ -30,7 +30,7 @@ public class S3Konfig {
                 .endpointOverride(URI.create(s3.endpoint()))
                 .region(Region.of(s3.region()))
                 .credentialsProvider(nycklar(s3))
-                // http://localhost:4566/bucket/nyckel i stället för http://bucket.localhost:4566/nyckel
+                // https://server/bucket/nyckel i stället för https://bucket.server/nyckel
                 .forcePathStyle(true)
                 // Nyare AWS SDK skickar extra kontrollsummor som inte alla S3-kompatibla tjänster förstår
                 .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)

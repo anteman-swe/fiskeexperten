@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
@@ -22,7 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Sparar fångstbilder i en S3-bucket (lokalt: Floci i Docker).
+ * Sparar fångstbilder i en S3-bucket (Garage-servern).
  *
  * Säkerhet:
  *  - Bucketen är privat. Ingen kan läsa en bild utan en signerad länk.
@@ -55,14 +54,8 @@ public class S3BildLagring implements BildLagring {
                 .contentType(contentType)
                 .contentLength((long) data.length)
                 .build();
-        try {
-            s3.putObject(request, RequestBody.fromBytes(data));
-        } catch (NoSuchBucketException e) {
-            // Bara lokalt (Floci): bucketen skapas första gången. En färdig bucket, t.ex. i Garage,
-            // används som den är – nyckeln behöver då bara få spara och läsa bilder.
-            s3.createBucket(CreateBucketRequest.builder().bucket(egenskaper.bucket()).build());
-            s3.putObject(request, RequestBody.fromBytes(data));
-        }
+        // Bucketen finns redan på Garage-servern. Nyckeln behöver bara få spara och läsa bilder.
+        s3.putObject(request, RequestBody.fromBytes(data));
         return nyckel;
     }
 

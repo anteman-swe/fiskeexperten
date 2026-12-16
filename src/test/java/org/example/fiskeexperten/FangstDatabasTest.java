@@ -17,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Testar fångster mot en riktig PostGIS: sparande, positioner, sökning och ägarskap. */
-@SpringBootTest
+@SpringBootTest(properties = "fiskeexperten.bilder.lagring=minne") // bilder i minnet, ingen S3 behövs
 @AutoConfigureMockMvc
 @Import(PostGisTestConfig.class)
 class FangstDatabasTest {

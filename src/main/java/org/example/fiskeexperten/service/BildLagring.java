@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * Sparar och hämtar fångstbilder. Två varianter, styrs av fiskeexperten.bilder.lagring:
- *  - s3 (standard): S3BildLagring – bilderna i en privat S3-bucket (lokalt Floci)
+ *  - s3 (standard): S3BildLagring – bilderna i en privat S3-bucket (Garage-servern)
  *  - minne: MinnesBildLagring – bilderna i minnet, t.ex. för tester utan Docker
  */
 public interface BildLagring {

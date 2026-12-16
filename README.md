@@ -11,8 +11,8 @@ på detta system (anteman anger Java 27).*
 Krav: Java 21+, Maven, Docker (för PostGIS via Docker Compose).
 
 ```sh
-# Starta PostGIS-databasen och Floci (S3). Inte "app" – den skulle ta port 8080.
-docker compose up -d postgis floci
+# Starta PostGIS-databasen. Inte "app" – den skulle ta port 8080.
+docker compose up -d postgis
 
 # Första gången: skapa .env med lösenord, S3/Garage, demokonton och Gemini-nyckel
 cp .env.example .env
@@ -21,7 +21,7 @@ cp .env.example .env
 ./mvnw spring-boot:run
 ```
 
-- `spring.docker.compose.enabled=false`, så PostGIS och Floci startas med kommandot ovan.
+- `spring.docker.compose.enabled=false`, så PostGIS startas med kommandot ovan.
   Vill du köra hela appen i Docker: `docker compose up -d` (då körs appen i containern `app`).
 - PostGIS nås på port **15432** på datorn (inte 5432), så att den inte krockar med en lokalt installerad PostgreSQL.
 - `.env` läses automatiskt (både från IntelliJ och `./mvnw`) och finns i `.gitignore`.
@@ -179,17 +179,25 @@ i databasen (postgis-containern skapar det automatiskt).
 |---------------|---------------|
 | `DB_PASSWORD` | `byt_till_ett_starkt_losenord` |
 
-## Bilder i S3 (Floci)
+## Bilder i S3 (Garage)
 
-Fångstbilderna sparas i en S3-bucket. Lokalt körs [Floci](https://github.com/floci-io/floci), en gratis
-AWS-emulator, i Docker på `localhost:4566`. Bucketen (`fiskeexperten-bilder`) skapas automatiskt
-första gången en bild laddas upp.
+Fångstbilderna sparas i en S3-bucket på Garage-servern (`https://s3.fungover.org`). Bucketen finns
+redan där. Fyll i uppgifterna ni fick för Garage i `.env` (se `.env.example`):
+
+| Från Garage | I `.env` |
+|-------------|----------|
+| `s3.endpoint` | `S3_ENDPOINT` |
+| `s3.region` | `S3_REGION` |
+| `s3.bucket-name` | `S3_BUCKET` |
+| `AWS_ACCESS_KEY_ID` | `S3_ACCESS_KEY` |
+| `AWS_SECRET_ACCESS_KEY` | `S3_SECRET_KEY` |
 
 1. **Uppladdning:** formuläret skickar bilden till appen, som sparar den i S3 med en slumpad nyckel
    (`fangster/<uuid>`). Nyckeln sparas på fångsten i databasen.
 2. **Visning:** `<img src="/fangster/5/bild">` → appen kollar att fångsten tillhör den inloggade
-   användaren och skickar webbläsaren vidare till en **presignerad länk** direkt till bilden i S3.
-   Länken gäller i 10 minuter (`fiskeexperten.s3.lank-giltighet`).
+   användaren, hämtar bilden från S3 och skickar den vidare själv. Garage-servern blockerar bilder
+   som bäddas in på andra sidor (`Cross-Origin-Resource-Policy: same-origin`), därför går bilden via
+   appen (`S3_DIREKTA_LANKAR=false`, standard).
 
 Inställningarna ligger under `fiskeexperten.s3.*` i `application.properties` och kan sättas med
 miljövariabler (`S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`). Byt endpoint och nycklar
@@ -205,21 +213,17 @@ i `application.properties` i projektets rot (den har företräde). Docker Compos
 
 ### Säkerhet
 
-- Bucketen är **privat**. Bilder kan bara läsas via en signerad länk som appen skapar.
-- Länkar skapas bara för den som äger fångsten, och de slutar gälla efter 10 minuter.
+- Bucketen är **privat**. Bilder kan bara läsas via appen, med appens nycklar.
+- Egna bilder visas bara för den som äger fångsten.
 - Nycklarna är slumpade (UUID), så andras bilder går inte att gissa sig till.
 - Bara fotoformat godkänns (jpg, png, webp, gif, heic), max 10 MB. Appen läser filens första byte
   (`BildTyp`) för att se vad den *faktiskt* är – en textfil märkt `image/png` nekas. SVG stoppas
   eftersom det kan innehålla skript.
-- Floci lyssnar bara på `127.0.0.1`, så den nås inte från andra datorer i nätverket.
-- `FLOCI_SERVICES_S3_ENFORCE_AUTH=true` i `compose.yaml`: Floci kräver giltig signatur, så bucketen
-  kan inte listas och bilderna inte läsas utan appens nycklar eller en presignerad länk.
-- Använd aldrig riktiga AWS-nycklar mot Floci. I riktig drift: egen IAM-användare med rätt bara
-  till bucketen, nycklar via miljövariabler.
+- Garage-nycklarna ligger bara i `.env`, som finns i `.gitignore`. Lägg aldrig upp dem på GitHub.
 
 ## Tester
 
 ```sh
-./mvnw test                                # Java-tester (startar PostGIS och Floci i Docker via Testcontainers)
+./mvnw test                                # Java-tester (startar PostGIS i Docker via Testcontainers, bilder i minnet)
 node --test "src/test/js/**/*.test.js"     # tester för karta.js och andras-fangster.js
 ```
