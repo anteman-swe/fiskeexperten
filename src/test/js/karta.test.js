@@ -21,7 +21,8 @@ function element(dataset = {}) {
         addEventListener(type, callback) { this.listeners[type] = callback; },
         appendChild() {},
         closest() { return null; },
-        focus() { this.document.activeElement = this; }
+        focus() { this.document.activeElement = this; },
+        getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }; }
     };
 }
 
@@ -32,6 +33,7 @@ function fakeLeaflet() {
         const map = {
             container, options: options || {}, zoom: 5, view: null, listeners: {},
             setView(latlng, zoom) { this.view = latlng; this.zoom = zoom; return this; },
+            panBy() { return this; },
             getZoom() { return this.zoom; },
             fitBounds(bounds) { this.fitted = bounds; return this; },
             on(type, callback) { this.listeners[type] = callback; return this; },
@@ -53,7 +55,8 @@ function fakeLeaflet() {
             addTo() { return this; },
             openPopup() { this.opened = true; },
             getLatLng() { return this.latlng; },
-            setLatLng(ll) { this.latlng = ll; }
+            setLatLng(ll) { this.latlng = ll; },
+            on() { return this; }
         };
         L.markers.push(marker);
         return marker;

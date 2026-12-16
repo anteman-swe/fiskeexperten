@@ -32,7 +32,8 @@ function setup({ zoom = 10, svar = { ok: true, data: [] } } = {}) {
                 bindPopup(html) { this.popup = html; return this; },
                 setPopupContent(html) { this.popup = html; return this; },
                 setLatLng(ll) { this.latlng = ll; return this; },
-                addTo(l) { l.lagt.add(this); return this; }
+                addTo(l) { l.lagt.add(this); return this; },
+                on() { return this; }
             };
             markorer.push(m);
             return m;

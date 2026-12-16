@@ -145,10 +145,20 @@
     kort.addEventListener('click', function (e) {
       if (e.target.closest('[data-ingen-karta]')) return; // klick på redigera/radera
       visaPaKartan();
+      if (drawer.classList.contains('is-open')) {
+        sattPosition(lat, lng);
+      }
     });
     kort.addEventListener('keydown', function (e) {
       if (e.target !== kort) return;
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); visaPaKartan(); }
+    });
+
+    // Klick på den egna fångstens pin ska också fylla i positionen i formuläret när panelen är öppen
+    markor.on('click', function () {
+      if (drawer.classList.contains('is-open')) {
+        sattPosition(lat, lng);
+      }
     });
   });
 
@@ -187,7 +197,23 @@
       positionMarkor = L.marker([lat, lng], { icon: fiskIkon(farg), title: 'Vald position' }).addTo(karta);
     }
     karta.setView([lat, lng], Math.max(karta.getZoom(), 9));
+    // Justera centrum så markören syns i den del av kartan som inte täcks av panelen
+    if (drawer.classList.contains('is-open') && typeof karta.panBy === 'function') {
+      const panel = drawer.querySelector('.drawer__panel');
+      if (panel) {
+        const rect = panel.getBoundingClientRect();
+        const mapRect = karta.getContainer().getBoundingClientRect();
+        const offsetX = rect.left >= mapRect.left + mapRect.width / 2 ? rect.width / 2 : 0;
+        const offsetY = rect.top >= mapRect.top + mapRect.height / 2 ? rect.height / 2 : 0;
+        if (offsetX !== 0 || offsetY !== 0) {
+          karta.panBy([offsetX, offsetY], { animate: false });
+        }
+      }
+    }
   }
+
+  // Exponeras så att andras-fangster.js kan fylla i positionen från andras pinnar
+  window.fiskeSattPosition = sattPosition;
 
   function rensaPosition() {
     latInput.value = '';
