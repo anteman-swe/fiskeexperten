@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: gis
       POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:postgis}
     ports:
       # Endast internt i Podman-nätverket – appen når den via tjänstnamnet
       # Rootless Podman: port 15432 är över 1024, så den funkar utan extra konfiguration
@@ -40,7 +40,7 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_BUCKET: ${S3_BUCKET}
       # Artförslag med Gemini – avstängt som standard, sätt GEMINI_API_KEY i .env för att aktivera
-      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL:none}
+      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL_CHAT:none}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       # Demo-konton – sätt FISKEEXPERTEN_DEMO_EMAIL och .LOSENORD i .env för att aktivera
       FISKEEXPERTEN_DEMO_EMAIL: ${FISKEEXPERTEN_DEMO_EMAIL}
@@ -60,8 +60,8 @@ services:
     command:
       - "--api.insecure=true"
       - "--providers.docker=true"
-      # Podman socket – sätt PODMAN_SOCKET i .env om den är annorlunda än standard
-      - "--providers.docker.endpoint=unix://${PODMAN_SOCKET}"
+      # Podman socket – sätt PODMAN_SOCKET i .env om host-sökvägen är annorlunda
+      - "--providers.docker.endpoint=unix://${PODMAN_SOCKET_TARGET:/var/run/podman/podman.sock}"
       - "--providers.docker.exposedbydefault=false"
       - "--entrypoints.web.address=:80"
     # Ingen host-port bindning på port 80 (rootless Podman stödjer inte portar < 1024 utan sysctl).
@@ -70,8 +70,8 @@ services:
       - "80"
       - "8080" # Traefik dashboard (internt)
     volumes:
-      # Podman socket – justera sökvägen i .env om den är annorlunda
-      - ${PODMAN_SOCKET}
+      # Podman socket – justera PODMAN_SOCKET (host) och PODMAN_SOCKET_TARGET (container) i .env om det behövs
+      - ${PODMAN_SOCKET:/run/user/1000/podman/podman.sock}:${PODMAN_SOCKET_TARGET:/var/run/podman/podman.sock}:ro
     restart: unless-stopped
 
   zrok:
@@ -84,7 +84,7 @@ services:
     # zrok sköter HTTPS på den publika sidan och vidarebefordrar HTTP till traefik:80
     entrypoint: [ "/bin/sh", "-c" ]
     command:
-      - "zrok enable ${ZROK_TOKEN} && zrok share public traefik:80 --headless"
+      - "zrok enable \"${ZROK_TOKEN}\" || zrok status >/dev/null 2>&1 || exit 1; zrok share public traefik:80 --headless"
     image: docker.io/openziti/zrok:latest
     restart: unless-stopped
 
