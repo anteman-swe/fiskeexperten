@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Demokontot är avstängt som standard, så testet sätter sina egna uppgifter (samma som konstanterna nedan).
 @SpringBootTest(properties = {
+        "fiskeexperten.bilder.lagring=minne", // bilder i minnet, ingen S3 behövs
         "fiskeexperten.demo.email=demo@fiskeexperten.se",
         "fiskeexperten.demo.losenord=demo1234"
 })
