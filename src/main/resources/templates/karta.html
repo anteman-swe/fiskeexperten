@@ -99,7 +99,11 @@
             </button>
         </div>
 
-        <form th:action="${fangstForm.redigerar} ? @{/fangster/{id}(id=${fangstForm.id})} : @{/fangster}" th:object="${fangstForm}" method="post" enctype="multipart/form-data" novalidate>
+        <form th:action="${fangstForm.redigerar} ? @{/fangster/{id}(id=${fangstForm.id})} : @{/fangster}"
+              th:object="${fangstForm}" method="post" enctype="multipart/form-data" novalidate>
+
+            <!-- CSRF-token for Spring Security -->
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
             <!-- Bild: klicka eller dra hit -->
             <label class="dropzone" id="dropzone">

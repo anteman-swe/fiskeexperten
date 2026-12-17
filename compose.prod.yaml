@@ -1,0 +1,92 @@
+services:
+  postgis:
+    image: docker.io/postgis/postgis:17-3.5
+    container_name: fiskeexperten-postgis
+    environment:
+      POSTGRES_DB: gis
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      # Endast internt i Podman-nätverket – appen når den via tjänstnamnet
+      # Rootless Podman: port 15432 är över 1024, så den funkar utan extra konfiguration
+      - "127.0.0.1:15432:5432"
+    shm_size: "256mb"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U appuser -d gis" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    container_name: fiskeexperten-app
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      POSTGIS_PASSWORD: ${DB_PASSWORD:postgis}
+      spring.datasource.url: jdbc:postgresql://postgis:5432/gis
+      spring.datasource.username: appuser
+      spring.datasource.password: ${DB_PASSWORD:postgis}
+      # Extern Garage S3-lagring (ersätter Floci)
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_REGION: ${S3_REGION}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}
+      # Artförslag med Gemini – avstängt som standard, sätt GEMINI_API_KEY i .env för att aktivera
+      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL:none}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      # Demo-konton – sätt FISKEEXPERTEN_DEMO_EMAIL och .LOSENORD i .env för att aktivera
+      FISKEEXPERTEN_DEMO_EMAIL: ${FISKEEXPERTEN_DEMO_EMAIL}
+      FISKEEXPERTEN_DEMO_LOSENORD: ${FISKEEXPERTEN_DEMO_LOSENORD}
+    # Traefik-routing – appen är inte direkt publikt exponerad, Traefik sköter trafiken
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.fiskeexperten.rule=PathPrefix(`/`)"
+      - "traefik.http.services.fiskeexperten.loadbalancer.server.port=8080"
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  traefik:
+    image: docker.io/traefik:v3.0
+    container_name: fiskeexperten-traefik
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      # Podman socket – sätt PODMAN_SOCKET i .env om den är annorlunda än standard
+      - "--providers.docker.endpoint=unix://${PODMAN_SOCKET}"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    # Ingen host-port bindning på port 80 (rootless Podman stödjer inte portar < 1024 utan sysctl).
+    # zrok når Traefik internt via containernamnet traefik:80.
+    expose:
+      - "80"
+      - "8080" # Traefik dashboard (internt)
+    volumes:
+      # Podman socket – justera sökvägen i .env om den är annorlunda
+      - ${PODMAN_SOCKET}
+    restart: unless-stopped
+
+  zrok:
+    container_name: fiskeexperten-zrok
+    depends_on:
+      traefik:
+        condition: service_started
+    environment:
+      ZROK_TOKEN: ${ZROK_TOKEN}
+    # zrok sköter HTTPS på den publika sidan och vidarebefordrar HTTP till traefik:80
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - "zrok enable ${ZROK_TOKEN} && zrok share public traefik:80 --headless"
+    image: docker.io/openziti/zrok:latest
+    restart: unless-stopped
+
+volumes:
+  pgdata:
