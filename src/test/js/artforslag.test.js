@@ -33,6 +33,7 @@ test('skickar den valda bilden och fyller i arten utan att spara formuläret', a
     assert.equal(request.options.body.fields.bild, fil);
 
     assert.equal(request.options.headers['X-CSRF-TOKEN'], 'token');
+    assert.equal(request.options.headers.skip_zrok_interstitial, '1');
     assert.equal(ui.art.value, 'Abborre');
     assert.equal(ui.knapp.disabled, false);
 });
