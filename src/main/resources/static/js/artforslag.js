@@ -14,7 +14,7 @@
     const ursprungligArt = art.value;
     const data = new FormData();
     data.append('bild', fil);
-    const headers = { [knapp.dataset.csrfHeader]: knapp.dataset.csrfToken };
+    const headers = { [knapp.dataset.csrfHeader]: knapp.dataset.csrfToken, skip_zrok_interstitial: '1' };
     knapp.disabled = true;
     status.textContent = 'Analyserar bilden…';
     try {
