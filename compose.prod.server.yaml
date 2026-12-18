@@ -1,0 +1,86 @@
+services:
+  postgis:
+    image: docker.io/postgis/postgis:17-3.5
+    container_name: fiskeexperten-postgis
+    environment:
+      POSTGRES_DB: gis
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:15432:5432"
+    shm_size: "256mb"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U appuser -d gis" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  app:
+    image: localhost/fiskeexperten-app:0.0.3
+    container_name: fiskeexperten-app
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      POSTGIS_PASSWORD: ${DB_PASSWORD}
+      spring.datasource.url: jdbc:postgresql://postgis:5432/gis
+      spring.datasource.username: appuser
+      spring.datasource.password: ${DB_PASSWORD}
+      # Extern Garage S3-lagring (ersätter Floci)
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_REGION: ${S3_REGION}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}
+      # Artförslag med Gemini – avstängt som standard
+      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL_CHAT}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      # Demo-konton – sätt i .env för att aktivera
+      FISKEEXPERTEN_DEMO_EMAIL: ${FISKEEXPERTEN_DEMO_EMAIL}
+      FISKEEXPERTEN_DEMO_LOSENORD: ${FISKEEXPERTEN_DEMO_LOSENORD}
+    # Traefik-routing – appen är inte direkt publikt exponerad, Traefik sköter trafiken
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.fiskeexperten.rule=PathPrefix(`/`)"
+      - "traefik.http.services.fiskeexperten.loadbalancer.server.port=8080"
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  traefik:
+    image: docker.io/traefik:v3.0
+    container_name: fiskeexperten-traefik
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      # Podman socket – monteras inuti containern på /var/run/podman/podman.sock
+      - "--providers.docker.endpoint=unix:///var/run/podman/podman.sock"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    expose:
+      - "80"
+      - "8080"
+    volumes:
+      # Obs: podman-compose kan ha problem med ${VAR} i volym-strängar,
+      # så host-sökvägen är hårdkodad här. Justera om din socket finns annorlunda.
+      - /run/user/1000/podman/podman.sock:/var/run/podman/podman.sock:ro
+    restart: unless-stopped
+
+  zrok:
+    image: docker.io/openziti/zrok:latest
+    container_name: fiskeexperten-zrok
+    environment:
+      ZROK_TOKEN: ${ZROK_TOKEN}
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - "zrok enable \"${ZROK_TOKEN}\" || zrok status >/dev/null 2>&1 || exit 1; zrok share public traefik:80 --headless"
+    depends_on:
+      traefik:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
