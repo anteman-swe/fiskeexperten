@@ -186,24 +186,15 @@ i databasen.
 
 ### Databasanslutning
 
-Det finns två `application.properties`-filer:
-
-1. `application.properties` i projektets rot (läses när appen körs därifrån) — har företräde och
-   hardkodar `spring.datasource.url` och `spring.datasource.username`. POSTGIS_*-variablerna nedan
-   påverkar **inte** anslutningen om den här filen används.
-2. `src/main/resources/application.properties` — använder `${POSTGIS_*}` med standardvärden, men
-   överskrivs av rot-filen om båda finns.
-
-Om du vill styra anslutningen med miljövariablerna nedan, ta bort eller kommentera ut raderna för
-`spring.datasource.url` och `spring.datasource.username` i projektets rot-`application.properties`.
+`src/main/resources/application.properties` använder miljövariabler med standardvärden för anslutningen:
 
 | Miljövariabel | Standardvärde | Beskrivning |
 |---------------|---------------|-------------|
-| `DB_PASSWORD` | `postgis` | Lösenord för databasanvändaren `appuser` (används i rot-`application.properties`) |
-| `POSTGIS_HOST` | `localhost` | Databashost (endast i `src/main/resources/application.properties`) |
-| `POSTGIS_PORT` | `15432` | Databasport (endast i `src/main/resources/application.properties`) |
-| `POSTGIS_DB` | `gis` | Databasnamn (endast i `src/main/resources/application.properties`) |
-| `POSTGIS_USER` | `appuser` | Databasanvändare (endast i `src/main/resources/application.properties`) |
+| `DB_PASSWORD` | `postgis` | Lösenord för databasanvändaren `appuser` |
+| `POSTGIS_HOST` | `localhost` | Databashost |
+| `POSTGIS_PORT` | `15432` | Databasport |
+| `POSTGIS_DB` | `gis` | Databasnamn |
+| `POSTGIS_USER` | `appuser` | Databasanvändare |
 
 `spring.jpa.hibernate.ddl-auto` är satt till `validate`, så Hibernate ändrar inte schemat – det ägs av Flyway.
 
