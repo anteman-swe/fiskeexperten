@@ -106,10 +106,10 @@ docker compose up -d postgis
 ### 4. Demokonton (valfritt)
 
 Fyll i både `FISKEEXPERTEN_DEMO_EMAIL` och `FISKEEXPERTEN_DEMO_LOSENORD` i `.env` för att skapa
-demokonton vid första starten mot en tom databas:
+demokonton vid första starten mot en tom databas. Kontona skapas av `DemoData`.
 
-- `demo@fiskeexperten.se` – fyra exempelfångster (Mälaren, Vättern, Hjälmaren, Klarälven)
-- `granne@fiskeexperten.se` – fångster nära Mälaren (visas som andras fångster på kartan)
+- Adressen som anges i `FISKEEXPERTEN_DEMO_EMAIL` – fyra exempelfångster (Mälaren, Vättern, Hjälmaren, Klarälven). Sätt till `demo@fiskeexperten.se` för att använda den adressen.
+- `granne@fiskeexperten.se` – fångster nära Mälaren (visas som andras fångster på kartan). Denna adress är fastställd i koden.
 
 Båda använder samma lösenord som du anger i `FISKEEXPERTEN_DEMO_LOSENORD`.
 
@@ -152,8 +152,8 @@ Ange följande i `.env`:
 
 ### Säkerhet
 
-- Bucketen är **privat** – ingen kan lista eller läsa bilder utan appens nycklar.
-- Bilder nås bara via appen, som kontrollerar att du äger fångsten innan bilden visas.
+- Bucketen måste konfigureras som **privat** i S3-tjänsten (Garage/AWS) – verifiera att ingen kan lista eller läsa bilder utan appens nycklar. Applikationen tvingar inte bucketens åtkomstpolicy.
+- Bilder nås bara via appen. Egna fångstbilder kräver att du äger fångsten (`/fangster/{id}/bild` i `KartaController`); andras fångstbilder kan ses av alla inloggade användare (`/andras-fangster/{id}/bild` i `AndrasFangsterController`), men ägaren visas aldrig.
 - Bildnyckeln är ett slumpat UUID, så det går inte att gissa sig till andras bilder.
 - Uppladdade bilder rensas från dold metadata (GPS-position, kamera, namn, kommentarer) innan de sparas.
   Bara rotationen behålls (för att mobilbilder ska visas rätt).
@@ -184,13 +184,26 @@ position – men aldrig vem som fångade den. Dina egna fångster visas som vanl
 Tabellerna skapas av **Flyway** vid start (`src/main/resources/db/migration`). PostGIS-tillägget måste finnas
 i databasen.
 
+### Databasanslutning
+
+Det finns två `application.properties`-filer:
+
+1. `application.properties` i projektets rot (läses när appen körs därifrån) — har företräde och
+   hardkodar `spring.datasource.url` och `spring.datasource.username`. POSTGIS_*-variablerna nedan
+   påverkar **inte** anslutningen om den här filen används.
+2. `src/main/resources/application.properties` — använder `${POSTGIS_*}` med standardvärden, men
+   överskrivs av rot-filen om båda finns.
+
+Om du vill styra anslutningen med miljövariablerna nedan, ta bort eller kommentera ut raderna för
+`spring.datasource.url` och `spring.datasource.username` i projektets rot-`application.properties`.
+
 | Miljövariabel | Standardvärde | Beskrivning |
 |---------------|---------------|-------------|
-| `DB_PASSWORD` | `postgis` | Lösenord för databasanvändaren `appuser` |
-| `POSTGIS_HOST` | `localhost` | Databashost |
-| `POSTGIS_PORT` | `15432` | Databasport |
-| `POSTGIS_DB` | `gis` | Databasnamn |
-| `POSTGIS_USER` | `appuser` | Databasanvändare |
+| `DB_PASSWORD` | `postgis` | Lösenord för databasanvändaren `appuser` (används i rot-`application.properties`) |
+| `POSTGIS_HOST` | `localhost` | Databashost (endast i `src/main/resources/application.properties`) |
+| `POSTGIS_PORT` | `15432` | Databasport (endast i `src/main/resources/application.properties`) |
+| `POSTGIS_DB` | `gis` | Databasnamn (endast i `src/main/resources/application.properties`) |
+| `POSTGIS_USER` | `appuser` | Databasanvändare (endast i `src/main/resources/application.properties`) |
 
 `spring.jpa.hibernate.ddl-auto` är satt till `validate`, så Hibernate ändrar inte schemat – det ägs av Flyway.
 
@@ -213,7 +226,7 @@ Den här applikationen är konfigurerad för att köras med **rootless Podman** 
 |-----|-------------|
 | `compose.prod.yaml` | Bygger och kör alla tjänster lokalt (inkl. app-byggnation) |
 | `compose.prod.server.yaml` | Använder färdiga images, avsedd för servern |
-| `.env.server.example` | Mall för miljövariabler på servern |
+| `.env.prod.example` | Mall för miljövariabler på servern |
 | `.env.example` | Mall för miljövariabler vid lokal utveckling |
 
 ### Steg 1: Förbered servern
@@ -235,7 +248,7 @@ Den är vanligtvis `/run/user/1000/podman/podman.sock` för rootless Podman.
 ### Steg 2: Konfigurera .env på servern
 
 ```sh
-cp .env.server.example .env
+cp -n .env.prod.example .env
 nano .env
 ```
 
@@ -255,7 +268,7 @@ podman build -t localhost/fiskeexperten-app:0.0.1-SNAPSHOT -f Containerfile .
 podman save -o fiskeexperten-app.tar localhost/fiskeexperten-app:0.0.1-SNAPSHOT
 ```
 
-Kopiera sedan `fiskeexperten-app.tar`, `compose.prod.server.yaml` och `.env.server.example` till servern.
+Kopiera sedan `fiskeexperten-app.tar`, `compose.prod.server.yaml` och `.env.prod.example` till servern.
 
 ### Steg 4: Starta på servern
 
@@ -264,7 +277,7 @@ Kopiera sedan `fiskeexperten-app.tar`, `compose.prod.server.yaml` och `.env.serv
 podman load -i fiskeexperten-app.tar
 
 # Skapa .env om du inte redan gjort det
-cp .env.server.example .env
+cp .env.prod.example .env
 nano .env
 
 # Starta alla tjänster
@@ -293,7 +306,7 @@ Tjänsterna i `compose.prod.server.yaml`:
 ./mvnw package -DskipTests
 podman build -t localhost/fiskeexperten-app:0.0.1-SNAPSHOT -f Containerfile .
 podman save -o fiskeexperten-app.tar localhost/fiskeexperten-app:0.0.1-SNAPSHOT
-scp fiskeexperten-app.tar användare@server:/sökväg/
+scp fiskeexperten-app.tar compose.prod.server.yaml användare@server:/sökväg/
 
 # På servern
 podman-compose -f compose.prod.server.yaml down
@@ -316,7 +329,7 @@ JS-testerna körs med Node.js inbyggda testverktyg.
 
 ## Säkerhet och miljövariabler
 
-- `.env` och `.env.server.example` finns i `.gitignore` – committar aldrig dessa.
+- `.env` och `.env.prod.example` finns i `.gitignore` – committar aldrig dessa.
 - Reella S3-nycklar och zrok-tokens sätts bara via `.env` eller miljövariabler på servern.
 - API-nyckeln för Gemini sätts i `GEMINI_API_KEY` i `.env`.
 - Miljövariabler i terminalen har företräde framför värden i `.env`.
